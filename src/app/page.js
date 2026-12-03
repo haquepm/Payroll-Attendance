@@ -84,7 +84,7 @@ export default function Home(){
     const deductions=[["Loan Instalment",v["Loan Instalment"]],["PF",v["PF"]],["PT",v["PT"]],["Food Expense",v["Food Expense"]],["ESI",v["ESI"]],["System Fine",v["System Fine"]],["Advance",v["Advance"]]];
     try{const {data:issued,error:issueError}=await supabase.functions.invoke("generate-salary-slip",{body:{employeeName:staffName,staffId,salaryMonth,monthLabel,netPayable:salaryNum(v["Net Payable Amount"]),meta:{site:v.Site,designation:v.Designation,dateOfJoining:v["Date of Joining"],payableDays:v["Payable Days"],absentDays:v["Absent Days"],totalCtc:v["Total CTC"],totalSalaryPayable:v["Total Salary Payable"],totalDeduction:v["Total Deduction"]},earnings:earnings.map(([label,value])=>({label,value:salaryNum(value)})),deductions:deductions.map(([label,value])=>({label,value:salaryNum(value)}))}});
      if(issueError||issued?.error||!issued?.documentId)throw Error(issued?.error||issueError?.message||"Could not issue PDF");
-     const {data:sent,error:sendError}=await supabase.functions.invoke("send-salary-slip-whatsapp",{body:{documentId:issued.documentId,recipientPhone:phone}});
+     const {data:sent,error:sendError}=await supabase.functions.invoke("send-openwa-notification",{body:{category:"payslip",staffId:String(it.record.source.staff_id),documentId:issued.documentId}});
      if(sendError||sent?.error||!sent?.success)throw Error(sent?.error||sendError?.message||"WhatsApp send failed");
      results.push({staffId,name:staffName,status:"Accepted by OpenWA",detail:sent.messageId||""});
     }catch(e){results.push({staffId,name:staffName,status:"Failed / skipped",detail:e.message||"Unknown error"});}
@@ -288,7 +288,7 @@ const missingFiltered=missingRows.map(x=>{const inDates=splitDates(x.missedInDat
   try{
    setErr("");
    const issued=await ensureIssuedSlip();
-   const {data,error}=await supabase.functions.invoke("send-salary-slip-whatsapp",{body:{documentId:issued.documentId,recipientPhone:phone}});
+   const {data,error}=await supabase.functions.invoke("send-openwa-notification",{body:{category:"payslip",staffId:String(salaryMappedRows.find(r=>String(r.source.id)===String(payslipEmployeeId))?.source.staff_id||""),documentId:issued.documentId}});
    if(error){
     let detail=data?.error||"";
     try{const response=error.context;if(response&&typeof response.clone==="function"){const payload=await response.clone().json();detail=payload?.error||payload?.message||detail;}}catch(_ignored){}
