@@ -54,7 +54,7 @@ export async function POST(request) {
       const acceptanceRef="CC-ACC-"+randomUUID().slice(0,8).toUpperCase();
       const documentHash=sha(JSON.stringify(offer.version.approved_terms_snapshot));
       const expectedOtpHash=sha(offer.id+":"+body.otp);
-      const {data:result,error:rpcError}=await db.schema("private").rpc("accept_recruitment_offer",{
+      const {data:result,error:rpcError}=await db.rpc("accept_recruitment_offer",{
         p_offer_id:offer.id,
         p_application_id:offer.application_id,
         p_offer_version_id:offer.version.id,
