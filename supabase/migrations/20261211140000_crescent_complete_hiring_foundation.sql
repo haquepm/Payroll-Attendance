@@ -321,9 +321,8 @@ begin
     'recruitment_openings','recruitment_candidates','recruitment_applications',
     'recruitment_interviews','recruitment_interviewers','recruitment_evaluations',
     'recruitment_employment_recommendations','recruitment_documents',
-    'offer_letters','offer_letter_versions','offer_letter_otp_sessions',
-    'offer_letter_acceptances','appointment_letters','employee_joining_forms',
-    'recruitment_notifications'
+    'offer_letters','offer_letter_versions','offer_letter_acceptances',
+    'appointment_letters','employee_joining_forms'
   ] loop
     execute format(
       'create policy %I on public.%I for all to authenticated using (exists (select 1 from public.user_profiles p where p.user_id = (select auth.uid()) and p.is_active and p.role in (''admin'',''hr''))) with check (exists (select 1 from public.user_profiles p where p.user_id = (select auth.uid()) and p.is_active and p.role in (''admin'',''hr'')))',
@@ -388,6 +387,13 @@ for select to authenticated using (
   exists (select 1 from public.user_profiles p where p.user_id=(select auth.uid()) and p.is_active and p.role in ('admin','hr'))
 );
 
+-- HR may queue candidate/interviewer messages but cannot read OTPs or bearer links
+-- stored in notification payloads. Delivery workers use the service role.
+create policy recruitment_notifications_hr_insert on public.recruitment_notifications
+for insert to authenticated with check (
+  exists (select 1 from public.user_profiles p where p.user_id=(select auth.uid()) and p.is_active and p.role in ('admin','hr'))
+);
+
 create policy recruitment_interviewer_assignments_read on public.recruitment_interviewers
 for select to authenticated using (
   interviewer_user_id=(select auth.uid())
@@ -425,9 +431,10 @@ grant select, insert, update, delete on
   public.recruitment_interviews, public.recruitment_interviewers, public.recruitment_evaluations,
   public.recruitment_employment_recommendations, public.recruitment_management_approvals,
   public.recruitment_documents, public.offer_letters, public.offer_letter_versions,
-  public.offer_letter_otp_sessions, public.offer_letter_acceptances, public.appointment_letters,
-  public.employee_joining_forms, public.recruitment_notifications, public.recruitment_audit_logs
+  public.offer_letter_acceptances, public.appointment_letters,
+  public.employee_joining_forms, public.recruitment_audit_logs
 to authenticated;
+grant insert on public.recruitment_notifications to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
