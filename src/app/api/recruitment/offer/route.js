@@ -47,24 +47,33 @@ export async function POST(request) {
     if(body.action==="accept") {
       if(typeof body.otp!=="string" || !/^\d{6}$/.test(body.otp) || body.consent!==true)
         return NextResponse.json({error:"Enter the six-digit OTP and confirm acceptance of the offer."},{status:400});
-      const {data:s,error:se}=await db.from("offer_letter_otp_sessions").select("*").eq("offer_id",offer.id).eq("offer_version_id",offer.version.id).eq("status","sent").order("created_at",{ascending:false}).limit(1).maybeSingle();
+      const {data:s,error:se}=await db.from("offer_letter_otp_sessions").select("id").eq("offer_id",offer.id).eq("offer_version_id",offer.version.id).eq("status","sent").order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(se) throw se;
-      if(!s || new Date(s.expires_at)<=new Date() || s.attempt_count>=5) return NextResponse.json({error:"OTP expired or attempt limit reached. Request a new OTP."},{status:409});
-      if(s.otp_hash!==sha(offer.id+":"+body.otp)) {
-        const attempts=s.attempt_count+1;
-        await db.from("offer_letter_otp_sessions").update({attempt_count:attempts,status:attempts>=5?"locked":"sent"}).eq("id",s.id);
-        return NextResponse.json({error:attempts>=5?"Too many incorrect attempts. Request a new OTP.":"Incorrect OTP."},{status:400});
-      }
+      if(!s) return NextResponse.json({error:"OTP expired or attempt limit reached. Request a new OTP."},{status:409});
       const verifiedAt=new Date().toISOString();
-      const {error:ve}=await db.from("offer_letter_otp_sessions").update({status:"verified",verified_at:verifiedAt}).eq("id",s.id).eq("status","sent");
-      if(ve) throw ve;
       const acceptanceRef="CC-ACC-"+randomUUID().slice(0,8).toUpperCase();
-      const {error:ae}=await db.from("offer_letter_acceptances").insert({offer_id:offer.id,offer_version_id:offer.version.id,verified_mobile:phone,consent_text_version:"crescent-offer-acceptance-v1",consent_timestamp:verifiedAt,accepted_at:verifiedAt,ip_address:request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||null,user_agent:request.headers.get("user-agent")||null,accepted_document_sha256:null,acceptance_reference:acceptanceRef});
-      if(ae) throw ae;
-      const {error:oe}=await db.from("offer_letters").update({status:"accepted",updated_at:verifiedAt}).eq("id",offer.id).eq("status","pending_acceptance");
-      if(oe) throw oe;
-      await db.from("recruitment_applications").update({stage:"offer_accepted",updated_at:verifiedAt}).eq("id",offer.application_id);
-      return NextResponse.json({ok:true,acceptance_reference:acceptanceRef,message:"Your offer acceptance has been recorded."});
+      const documentHash=sha(JSON.stringify(offer.version.approved_terms_snapshot));
+      const expectedOtpHash=sha(offer.id+":"+body.otp);
+      const {data:result,error:rpcError}=await db.schema("private").rpc("accept_recruitment_offer",{
+        p_offer_id:offer.id,
+        p_application_id:offer.application_id,
+        p_offer_version_id:offer.version.id,
+        p_otp_session_id:s.id,
+        p_expected_otp_hash:expectedOtpHash,
+        p_verified_mobile:phone,
+        p_consent_text_version:"crescent-offer-acceptance-v1",
+        p_ip_address:request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||null,
+        p_user_agent:request.headers.get("user-agent")||null,
+        p_document_sha256:documentHash,
+        p_acceptance_reference:acceptanceRef
+      });
+      if(rpcError) throw rpcError;
+      const outcome=Array.isArray(result)?result[0]:result;
+      if(!outcome?.ok) {
+        const message=outcome?.result_code==="otp_invalid"?"Incorrect OTP.":outcome?.result_code==="otp_expired"?"OTP expired or attempt limit reached. Request a new OTP.":"This offer is no longer active.";
+        return NextResponse.json({error:message},{status:outcome?.result_code==="otp_invalid"?400:409});
+      }
+
     }
     return NextResponse.json({error:"Unsupported action."},{status:400});
   } catch(e) { return NextResponse.json({error:e.message||"Unable to process offer acceptance."},{status:500}); }
