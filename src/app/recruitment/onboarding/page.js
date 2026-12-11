@@ -43,7 +43,7 @@ export default function OnboardingPage(){
    const phone=candidate?.whatsapp_number||candidate?.mobile_number||null;
    const joiningUrl=window.location.origin+"/recruitment/joining?token="+raw;
    const prefilled={candidate_name:candidate?.full_name,mobile_number:candidate?.mobile_number,whatsapp_number:candidate?.whatsapp_number,email:candidate?.email,designation:termsRes.data.approved_terms_snapshot?.designation,department:termsRes.data.approved_terms_snapshot?.department,project_name:termsRes.data.approved_terms_snapshot?.project_name,joining_date:termsRes.data.approved_terms_snapshot?.joining_date};
-   const {data:issued,error:issueError}=await db.schema("private").rpc("issue_recruitment_appointment",{
+   const {data:issued,error:issueError}=await db.rpc("issue_recruitment_appointment",{
     p_application_id:offer.application_id,
     p_offer_id:offer.id,
     p_appointment_number:appointmentNo,
