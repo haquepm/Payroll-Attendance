@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import "./interviews.css";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const db = url && key ? createClient(url, key) : null;
+const blank = { scheduled_at: "", interview_mode: "physical", venue: "", meeting_url: "", round_number: 1 };
+
+export default function RecruitmentInterviewsPage() {
+  const [session,setSession] = useState(null), [profile,setProfile] = useState(null);
+  const [apps,setApps] = useState([]), [interviews,setInterviews] = useState([]), [people,setPeople] = useState([]);
+  const [assignments,setAssignments] = useState([]), [evaluations,setEvaluations] = useState([]);
+  const [selectedApp,setSelectedApp] = useState(""), [selectedInterview,setSelectedInterview] = useState("");
+  const [form,setForm] = useState(blank), [assignees,setAssignees] = useState([]);
+  const [evaluation,setEvaluation] = useState({technical_rating:3,experience_rating:3,communication_rating:3,problem_solving_rating:3,suitability_rating:3,strengths:"",concerns:"",remarks:"",recommendation:"hold"});
+  const [decision,setDecision] = useState({decision:"hold",approved_designation:"",approved_salary:"",probation_required:false,probation_months:"",department:"",project_name:"",reporting_authority:"",joining_date:"",conditions:"",decision_notes:""});
+  const [busy,setBusy] = useState(false), [error,setError] = useState(""), [notice,setNotice] = useState("");
+
+  const isHR = ["admin","hr"].includes(profile?.role) && profile?.is_active;
+  const isManagement = ["admin","management"].includes(profile?.role) && profile?.is_active;
+  const isInterviewer = profile?.role === "interviewer" && profile?.is_active;
+
+  async function load() {
+    if (!db || !session?.user) return;
+    setBusy(true); setError("");
+    try {
+      const [a,v,p] = await Promise.all([
+        db.from("recruitment_applications").select("id,application_number,stage,candidate:recruitment_candidates(id,full_name,candidate_number,mobile_number),opening:recruitment_openings(title,department,project_name)").order("applied_at",{ascending:false}),
+        db.from("recruitment_interviews").select("*,application:recruitment_applications(application_number,candidate:recruitment_candidates(full_name,candidate_number),opening:recruitment_openings(title))").order("scheduled_at",{ascending:false}),
+        db.from("user_profiles").select("user_id,full_name,role").eq("is_active",true)
+      ]);
+      if(a.error) throw a.error; if(v.error) throw v.error;
+      setApps(a.data||[]); setInterviews(v.data||[]); setPeople(p.data||[]);
+      const [i,e] = await Promise.all([
+        db.from("recruitment_interviewers").select("*"),
+        db.from("recruitment_evaluations").select("*").order("submitted_at",{ascending:false})
+      ]);
+      if(i.error) throw i.error; if(e.error) throw e.error;
+      setAssignments(i.data||[]); setEvaluations(e.data||[]);
+    } catch(ex) { setError(ex.message||"Unable to load interview workspace."); }
+    finally { setBusy(false); }
+  }
+
+  useEffect(()=> {
+    if(!db) return;
+    db.auth.getSession().then(({data})=>setSession(data.session));
+    const {data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>setSession(s));
+    return ()=>subscription.unsubscribe();
+  },[]);
+  useEffect(()=> {
+    if(!session?.user) return;
+    db.from("user_profiles").select("role,is_active,full_name").eq("user_id",session.user.id).maybeSingle()
+      .then(({data,error:e})=>{if(e)setError(e.message);setProfile(data||null);});
+  },[session?.user?.id]);
+  useEffect(()=>{if(profile?.is_active)load();},[profile?.user_id,profile?.role]);
+  const visibleInterviews = useMemo(()=> isInterviewer ? interviews.filter(v=>assignments.some(a=>a.interview_id===v.id&&a.interviewer_user_id===session?.user?.id)) : interviews,[interviews,assignments,isInterviewer,session?.user?.id]);
+  const current = interviews.find(v=>v.id===selectedInterview);
+  const myEvaluation = evaluations.find(e=>e.interview_id===selectedInterview&&e.interviewer_user_id===session?.user?.id);
+
+  async function schedule(e) {
+    e.preventDefault(); if(!isHR||!selectedApp||!assignees.length)return;
+    setBusy(true);setError("");setNotice("");
+    try {
+      const {data:v,error:ve}=await db.from("recruitment_interviews").insert({...form,application_id:selectedApp,scheduled_at:new Date(form.scheduled_at).toISOString(),created_by:session.user.id}).select("id").single();
+      if(ve)throw ve;
+      const rows=assignees.map(user_id=>({interview_id:v.id,interviewer_user_id:user_id,assigned_by:session.user.id}));
+      const {error:ae}=await db.from("recruitment_interviewers").insert(rows);if(ae)throw ae;
+      setForm(blank);setAssignees([]);setNotice("Interview scheduled and interviewers assigned.");await load();
+    } catch(ex){setError(ex.message||"Could not schedule interview.");}
+    finally{setBusy(false);}
+  }
+  async function attendance(id,status) {
+    setBusy(true);setError("");try{const {error:e}=await db.from("recruitment_interviews").update({attendance_status:status}).eq("id",id);if(e)throw e;setNotice("Attendance updated.");await load();}catch(ex){setError(ex.message);}finally{setBusy(false);}
+  }
+  async function submitEvaluation(e) {
+    e.preventDefault();if(!isInterviewer||!current||current.attendance_status!=="reported"||myEvaluation)return;
+    setBusy(true);setError("");
+    try{const {error:e}=await db.from("recruitment_evaluations").insert({...evaluation,interview_id:current.id,interviewer_user_id:session.user.id});if(e)throw e;setNotice("Evaluation submitted.");await load();}
+    catch(ex){setError(ex.message||"Evaluation could not be submitted.");}finally{setBusy(false);}
+  }
+  async function approve(e) {
+    e.preventDefault();if(!isManagement||!current)return;
+    const app=apps.find(a=>a.id===current.application_id);if(!app)return;
+    setBusy(true);setError("");
+    try{
+      const payload={application_id:app.id,...decision,approved_salary:decision.approved_salary===""?null:Number(decision.approved_salary),probation_months:decision.probation_required?Number(decision.probation_months):null,joining_date:decision.joining_date||null,decided_by:session.user.id};
+      const {error:e}=await db.from("recruitment_management_approvals").insert(payload);if(e)throw e;
+      const stage=decision.decision==="selected"?"selected":decision.decision==="rejected"?"rejected":decision.decision==="hold"?"on_hold":"interview_scheduled";
+      const {error:se}=await db.from("recruitment_applications").update({stage}).eq("id",app.id);if(se)throw se;
+      setNotice("Management decision recorded.");await load();
+    }catch(ex){setError(ex.message||"Decision could not be saved.");}finally{setBusy(false);}
+  }
+
+  if(!session)return <main className="ri-shell"><section className="ri-card"><h1>Interview workspace</h1><p>Sign in to your Crescent HR account to continue.</p><a href="/login">Go to portal login</a></section></main>;
+  if(!profile?.is_active||!["admin","hr","management","interviewer"].includes(profile?.role))return <main className="ri-shell"><section className="ri-card"><h1>Access restricted</h1><p>Your account is not authorised for recruitment interviews.</p></section></main>;
+
+  return <main className="ri-shell">
+    <header className="ri-head"><div><small>CRESCENT CONTRACTORS · RECRUITMENT</small><h1>Interview & Selection</h1><p>Schedule interviews, collect independent evaluations and record management decisions.</p></div><a href="/recruitment">Candidate register</a></header>
+    {error&&<p className="ri-alert error">{error}</p>}{notice&&<p className="ri-alert success">{notice}</p>}
+    {isHR&&<section className="ri-card"><h2>Schedule interview</h2><form className="ri-form" onSubmit={schedule}>
+      <label>Candidate application<select required value={selectedApp} onChange={e=>setSelectedApp(e.target.value)}><option value="">Choose candidate</option>{apps.map(a=><option key={a.id} value={a.id}>{a.application_number} · {a.candidate?.full_name} · {a.opening?.title}</option>)}</select></label>
+      <div className="ri-grid"><label>Date & time<input type="datetime-local" required value={form.scheduled_at} onChange={e=>setForm({...form,scheduled_at:e.target.value})}/></label><label>Round<input type="number" min="1" value={form.round_number} onChange={e=>setForm({...form,round_number:Number(e.target.value)})}/></label><label>Mode<select value={form.interview_mode} onChange={e=>setForm({...form,interview_mode:e.target.value})}><option value="physical">In person</option><option value="online">Online</option></select></label><label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})} placeholder="Office / project site"/></label></div>
+      {form.interview_mode==="online"&&<label>Meeting URL<input type="url" value={form.meeting_url} onChange={e=>setForm({...form,meeting_url:e.target.value})}/></label>}
+      <label>Assign interviewers <select multiple value={assignees} onChange={e=>setAssignees(Array.from(e.target.selectedOptions).map(o=>o.value))}>{people.filter(p=>["interviewer","management","admin","hr"].includes(p.role)).map(p=><option key={p.user_id} value={p.user_id}>{p.full_name||p.user_id} · {p.role}</option>)}</select><small>Use Ctrl/Command to select multiple interviewers.</small></label>
+      <button disabled={busy||!selectedApp||!assignees.length}>Schedule interview</button>
+    </form></section>}
+    <section className="ri-card"><div className="ri-section-head"><h2>{isInterviewer?"My assigned interviews":"Interview register"}</h2><button className="ri-light" onClick={load} disabled={busy}>Refresh</button></div>
+      <div className="ri-table-wrap"><table><thead><tr><th>Candidate</th><th>Opening</th><th>Schedule</th><th>Response</th><th>Attendance</th><th>Action</th></tr></thead><tbody>{visibleInterviews.map(v=><tr key={v.id}><td>{v.application?.candidate?.full_name}<small>{v.application?.application_number}</small></td><td>{v.application?.opening?.title}</td><td>{new Date(v.scheduled_at).toLocaleString("en-IN")}</td><td>{v.candidate_response}</td><td>{v.attendance_status}</td><td><button className="ri-light" onClick={()=>setSelectedInterview(v.id)}>Open</button>{isHR&&<><button className="ri-light" onClick={()=>attendance(v.id,"reported")}>Reported</button><button className="ri-light" onClick={()=>attendance(v.id,"not_reported")}>Absent</button></>}</td></tr>)}</tbody></table></div>
+    </section>
+    {current&&<section className="ri-card"><h2>Interview: {current.application?.candidate?.full_name}</h2><p>Round {current.round_number} · {current.attendance_status}</p>
+      {isInterviewer&&<form className="ri-form" onSubmit={submitEvaluation}><h3>Independent evaluation</h3>{["technical_rating","experience_rating","communication_rating","problem_solving_rating","suitability_rating"].map(k=><label key={k}>{k.replaceAll("_"," ")} (1–5)<input type="number" min="1" max="5" required value={evaluation[k]} onChange={e=>setEvaluation({...evaluation,[k]:Number(e.target.value)})}/></label>)}<label>Strengths<textarea value={evaluation.strengths} onChange={e=>setEvaluation({...evaluation,strengths:e.target.value})}/></label><label>Concerns<textarea value={evaluation.concerns} onChange={e=>setEvaluation({...evaluation,concerns:e.target.value})}/></label><label>Remarks<textarea value={evaluation.remarks} onChange={e=>setEvaluation({...evaluation,remarks:e.target.value})}/></label><label>Recommendation<select value={evaluation.recommendation} onChange={e=>setEvaluation({...evaluation,recommendation:e.target.value})}><option value="recommended">Recommended</option><option value="hold">Hold</option><option value="not_recommended">Not recommended</option></select></label><button disabled={busy||current.attendance_status!=="reported"||!!myEvaluation}>Submit evaluation</button>{current.attendance_status!=="reported"&&<small>Evaluation opens after HR marks the candidate as reported.</small>}{myEvaluation&&<small>Your evaluation has already been submitted.</small>}</form>}
+      <div className="ri-evals"><h3>Submitted evaluations</h3>{evaluations.filter(e=>e.interview_id===current.id).map(e=><article key={e.id}><strong>{people.find(p=>p.user_id===e.interviewer_user_id)?.full_name||"Interviewer"}</strong><span>{e.recommendation.replaceAll("_"," ")} · Suitability {e.suitability_rating}/5</span><p>{e.remarks||"No remarks"}</p></article>)}</div>
+      {isManagement&&<form className="ri-form ri-decision" onSubmit={approve}><h3>Management final decision</h3><label>Decision<select value={decision.decision} onChange={e=>setDecision({...decision,decision:e.target.value})}><option value="selected">Select candidate</option><option value="rejected">Reject</option><option value="hold">Hold</option><option value="further_interview">Further interview</option></select></label><div className="ri-grid"><label>Approved designation<input value={decision.approved_designation} onChange={e=>setDecision({...decision,approved_designation:e.target.value})}/></label><label>Approved salary (₹)<input type="number" min="0" value={decision.approved_salary} onChange={e=>setDecision({...decision,approved_salary:e.target.value})}/></label><label>Department<input value={decision.department} onChange={e=>setDecision({...decision,department:e.target.value})}/></label><label>Project / site<input value={decision.project_name} onChange={e=>setDecision({...decision,project_name:e.target.value})}/></label><label>Reporting authority<input value={decision.reporting_authority} onChange={e=>setDecision({...decision,reporting_authority:e.target.value})}/></label><label>Joining date<input type="date" value={decision.joining_date} onChange={e=>setDecision({...decision,joining_date:e.target.value})}/></label></div><label><input type="checkbox" checked={decision.probation_required} onChange={e=>setDecision({...decision,probation_required:e.target.checked})}/> Probation required</label>{decision.probation_required&&<label>Probation months<input type="number" min="1" value={decision.probation_months} onChange={e=>setDecision({...decision,probation_months:e.target.value})}/></label>}<label>Conditions<textarea value={decision.conditions} onChange={e=>setDecision({...decision,conditions:e.target.value})}/></label><label>Decision notes<textarea value={decision.decision_notes} onChange={e=>setDecision({...decision,decision_notes:e.target.value})}/></label><button disabled={busy}>Record management decision</button></form>}
+    </section>}
+    <footer>All evaluations remain individually attributed. Final selection is reserved for management.</footer>
+  </main>;
+}
