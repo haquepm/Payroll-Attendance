@@ -12,9 +12,9 @@ const blank = { scheduled_at: "", interview_mode: "physical", venue: "", meeting
 export default function RecruitmentInterviewsPage() {
   const [session,setSession] = useState(null), [profile,setProfile] = useState(null);
   const [apps,setApps] = useState([]), [interviews,setInterviews] = useState([]), [people,setPeople] = useState([]);
-  const [assignments,setAssignments] = useState([]), [evaluations,setEvaluations] = useState([]);
+  const [assignments,setAssignments] = useState([]), [evaluations,setEvaluations] = useState([]), [externalInterviewers,setExternalInterviewers] = useState([]), [externalEvaluations,setExternalEvaluations] = useState([]);
   const [selectedApp,setSelectedApp] = useState(""), [selectedInterview,setSelectedInterview] = useState("");
-  const [form,setForm] = useState(blank), [assignees,setAssignees] = useState([]);
+  const [form,setForm] = useState(blank), [assignees,setAssignees] = useState([]), [newInterviewer,setNewInterviewer] = useState({full_name:"",whatsapp_number:""});
   const [evaluation,setEvaluation] = useState({technical_rating:3,experience_rating:3,communication_rating:3,problem_solving_rating:3,suitability_rating:3,strengths:"",concerns:"",remarks:"",recommendation:"hold",proposed_designation:"",proposed_salary:"",probation_required:false,probation_months:"",proposed_department:"",proposed_project_name:"",proposed_joining_date:"",reporting_authority:"",proposed_conditions:""});
   const [decision,setDecision] = useState({decision:"hold",approved_designation:"",approved_salary:"",probation_required:false,probation_months:"",department:"",project_name:"",reporting_authority:"",joining_date:"",conditions:"",decision_notes:""});
   const [busy,setBusy] = useState(false), [error,setError] = useState(""), [notice,setNotice] = useState("");
@@ -40,6 +40,12 @@ export default function RecruitmentInterviewsPage() {
       ]);
       if(i.error) throw i.error; if(e.error) throw e.error;
       setAssignments(i.data||[]); setEvaluations(e.data||[]);
+      const [ei,ee] = await Promise.all([
+        db.from("recruitment_external_interviewers").select("*").eq("is_active",true).order("full_name"),
+        db.from("recruitment_interviewer_evaluation_links").select("id,interview_id,interviewer_id,status,submitted_at,evaluation,interviewer:recruitment_external_interviewers(full_name,whatsapp_number)").order("created_at",{ascending:false})
+      ]);
+      if(ei.error) throw ei.error; if(ee.error) throw ee.error;
+      setExternalInterviewers(ei.data||[]); setExternalEvaluations(ee.data||[]);
     } catch(ex) { setError(ex.message||"Unable to load interview workspace."); }
     finally { setBusy(false); }
   }
@@ -133,7 +139,7 @@ export default function RecruitmentInterviewsPage() {
       <label>Candidate application<select required value={selectedApp} onChange={e=>setSelectedApp(e.target.value)}><option value="">Choose candidate</option>{apps.map(a=><option key={a.id} value={a.id}>{a.application_number} · {a.candidate?.full_name} · {a.opening?.title}</option>)}</select></label>
       <div className="ri-grid"><label>Date & time<input type="datetime-local" required value={form.scheduled_at} onChange={e=>setForm({...form,scheduled_at:e.target.value})}/></label><label>Round<input type="number" min="1" value={form.round_number} onChange={e=>setForm({...form,round_number:Number(e.target.value)})}/></label><label>Mode<select value={form.interview_mode} onChange={e=>setForm({...form,interview_mode:e.target.value})}><option value="physical">In person</option><option value="online">Online</option></select></label><label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})} placeholder="Office / project site"/></label></div>
       {form.interview_mode==="online"&&<label>Meeting URL<input type="url" value={form.meeting_url} onChange={e=>setForm({...form,meeting_url:e.target.value})}/></label>}
-      <label>Assign interviewers <select multiple value={assignees} onChange={e=>setAssignees(Array.from(e.target.selectedOptions).map(o=>o.value))}>{people.filter(p=>["interviewer","management","admin","hr"].includes(p.role)).map(p=><option key={p.user_id} value={p.user_id}>{p.full_name||p.user_id} · {p.role}</option>)}</select><small>Use Ctrl/Command to select multiple interviewers.</small></label>
+      <label>Assign interviewers <select multiple value={assignees} onChange={e=>setAssignees(Array.from(e.target.selectedOptions).map(o=>o.value))}>{externalInterviewers.map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.whatsapp_number}</option>)}</select><small>Select multiple interviewers from the directory. No portal login required.</small></label>
       <button disabled={busy||!selectedApp||!assignees.length}>Schedule interview</button>
     </form></section>}
     <section className="ri-card"><div className="ri-section-head"><h2>{isInterviewer?"My assigned interviews":"Interview register"}</h2><button className="ri-light" onClick={load} disabled={busy}>Refresh</button></div>
