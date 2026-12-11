@@ -73,7 +73,7 @@ export async function POST(request) {
         const message=outcome?.result_code==="otp_invalid"?"Incorrect OTP.":outcome?.result_code==="otp_expired"?"OTP expired or attempt limit reached. Request a new OTP.":"This offer is no longer active.";
         return NextResponse.json({error:message},{status:outcome?.result_code==="otp_invalid"?400:409});
       }
-
+      return NextResponse.json({ok:true,acceptance_reference:acceptanceRef,message:"Your offer acceptance has been recorded."});
     }
     return NextResponse.json({error:"Unsupported action."},{status:400});
   } catch(e) { return NextResponse.json({error:e.message||"Unable to process offer acceptance."},{status:500}); }
