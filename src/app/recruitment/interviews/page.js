@@ -63,7 +63,15 @@ export default function RecruitmentInterviewsPage() {
   },[session?.user?.id]);
   useEffect(()=>{if(profile?.is_active)load();},[profile?.user_id,profile?.role]);
   const visibleInterviews = useMemo(()=> isInterviewer ? interviews.filter(v=>assignments.some(a=>a.interview_id===v.id&&a.interviewer_user_id===session?.user?.id)) : interviews,[interviews,assignments,isInterviewer,session?.user?.id]);
-  const current = interviews.find(v=>v.id===selectedInterview);\n  const selectedExternalIds = interviewId => assignedExternalIdsByInterview[interviewId] || [];\n  function toggleExternalInterviewer(interviewId, interviewerId, checked) {\n    setAssignedExternalIdsByInterview(prev => {\n      const next = new Set(prev[interviewId] || []);\n      if (checked) next.add(interviewerId); else next.delete(interviewerId);\n      return { ...prev, [interviewId]: Array.from(next) };\n    });\n  }
+  const current = interviews.find(v=>v.id===selectedInterview);
+  const selectedExternalIds = interviewId => assignedExternalIdsByInterview[interviewId] || [];
+  function toggleExternalInterviewer(interviewId, interviewerId, checked) {
+    setAssignedExternalIdsByInterview(prev => {
+      const next = new Set(prev[interviewId] || []);
+      if (checked) next.add(interviewerId); else next.delete(interviewerId);
+      return { ...prev, [interviewId]: Array.from(next) };
+    });
+  }
   const myEvaluation = evaluations.find(e=>e.interview_id===selectedInterview&&e.interviewer_user_id===session?.user?.id);
 
 
