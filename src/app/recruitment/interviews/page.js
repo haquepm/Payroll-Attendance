@@ -73,7 +73,8 @@ export default function RecruitmentInterviewsPage() {
       const {error:ae}=await db.from("recruitment_interviewers").insert(rows);if(ae)throw ae;
       const app=apps.find(x=>x.id===selectedApp);
       const candidatePhone=app?.candidate?.whatsapp_number||app?.candidate?.mobile_number;
-      const responseUrl=window.location.origin+"/recruitment/interview-response?token="+encodeURIComponent(invitationToken);
+      const publicBaseUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://payroll.crescentcontractors.com").replace(/\/+$/,"");
+      const responseUrl=publicBaseUrl+"/recruitment/interview-response?token="+encodeURIComponent(invitationToken);
       if(candidatePhone){
         const idempotencyKey="interview-invite:"+v.id;
         const {error:ne}=await db.from("recruitment_notifications").insert({event_type:"interview_invitation",recipient_type:"candidate",recipient_reference:app.candidate.candidate_number,recipient_phone:candidatePhone,idempotency_key:idempotencyKey,payload:{candidate_name:app.candidate.full_name,opening_title:app.opening?.title,scheduled_at:new Date(form.scheduled_at).toISOString(),mode:form.interview_mode,venue:form.venue,meeting_url:form.meeting_url,response_url:responseUrl}});
