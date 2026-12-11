@@ -98,26 +98,60 @@ export default function RecruitmentPage() {
   }
 
   async function createOpening(e) {
-    e.preventDefault(); if (!canManage) return;
+    e.preventDefault();
+    if (!canManage || !session?.user?.id) {
+      setError("Your account does not have permission to create manpower openings.");
+      return;
+    }
+    if (!openingForm.title.trim() || !openingForm.department.trim() || !openingForm.qualification.trim()) {
+      setError("Please enter the job title, department and required qualification.");
+      return;
+    }
+    const vacancies = Number(openingForm.vacancies_total);
+    const minExperience = Number(openingForm.experience_min || 0);
+    const maxExperience = openingForm.experience_max === "" ? null : Number(openingForm.experience_max);
+    const minSalary = openingForm.salary_min === "" ? null : Number(openingForm.salary_min);
+    const maxSalary = openingForm.salary_max === "" ? null : Number(openingForm.salary_max);
+    if (!Number.isInteger(vacancies) || vacancies < 1) {
+      setError("Vacancies must be at least 1.");
+      return;
+    }
+    if (maxExperience !== null && maxExperience < minExperience) {
+      setError("Maximum experience cannot be less than minimum experience.");
+      return;
+    }
+    if (minSalary !== null && maxSalary !== null && maxSalary < minSalary) {
+      setError("Maximum salary cannot be less than minimum salary.");
+      return;
+    }
     setBusy(true); setError(""); setNotice("");
     try {
       const payload = {
         ...openingForm,
+        title: openingForm.title.trim(),
+        department: openingForm.department.trim(),
+        qualification: openingForm.qualification.trim(),
         opening_number: makeRef("OPEN"),
-        vacancies_total: Number(openingForm.vacancies_total),
-        experience_min: Number(openingForm.experience_min || 0),
-        experience_max: openingForm.experience_max === "" ? null : Number(openingForm.experience_max),
-        salary_min: openingForm.salary_min === "" ? null : Number(openingForm.salary_min),
-        salary_max: openingForm.salary_max === "" ? null : Number(openingForm.salary_max),
+        vacancies_total: vacancies,
+        experience_min: minExperience,
+        experience_max: maxExperience,
+        salary_min: minSalary,
+        salary_max: maxSalary,
         closing_date: openingForm.closing_date || null,
         status: "open",
         created_by: session.user.id
       };
-      const { error: insertError } = await supabase.from("recruitment_openings").insert(payload);
+      const { data, error: insertError } = await supabase
+        .from("recruitment_openings").insert(payload).select("id,opening_number").single();
       if (insertError) throw insertError;
-      setOpeningForm(emptyOpening); setNotice("Opening created successfully."); await loadData();
-    } catch (e) { setError(e.message || "Could not create opening."); }
-    finally { setBusy(false); }
+      setOpeningForm(emptyOpening);
+      setNotice(`Opening ${data.opening_number} created successfully.`);
+      await loadData();
+    } catch (e) {
+      setError(e?.message || "Could not create opening. Please check your access and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function addCandidate(e) {
@@ -175,7 +209,7 @@ export default function RecruitmentPage() {
         <label>Project / site<input value={openingForm.project_name} onChange={e=>setOpeningForm({...openingForm,project_name:e.target.value})}/></label>
         <label>Job description<textarea rows="3" value={openingForm.job_description} onChange={e=>setOpeningForm({...openingForm,job_description:e.target.value})}/></label>
         <label>Closing date<input type="date" value={openingForm.closing_date} onChange={e=>setOpeningForm({...openingForm,closing_date:e.target.value})}/></label>
-        <button className="recruitment-primary" disabled={busy}>Create opening</button>
+        <button type="submit" className="recruitment-primary" disabled={busy || !canManage}>{busy ? "Creating opening…" : "Create opening"}</button>
       </form>}
       <section className="recruitment-card"><div className="recruitment-list-head"><div><p className="recruitment-eyebrow">OPENING REGISTER</p><h2>Manpower requirements</h2></div><button className="recruitment-secondary" onClick={loadData} disabled={busy}>Refresh</button></div><input className="recruitment-search" placeholder="Search openings…" value={search} onChange={e=>setSearch(e.target.value)}/>{busy&&<p>Loading…</p>}
         <div className="recruitment-table-wrap"><table className="recruitment-table"><thead><tr><th>Opening</th><th>Department</th><th>Vacancies</th><th>Applications</th><th>Status</th></tr></thead><tbody>{visibleOpenings.map(o=><tr key={o.id}><td><strong>{o.title}</strong><small>{o.opening_number}</small></td><td>{o.department}</td><td>{o.vacancies_total}</td><td>{appCounts[o.id]||0}</td><td><span className={"recruitment-status "+o.status}>{o.status.replace("_"," ")}</span></td></tr>)}{!visibleOpenings.length&&<tr><td colSpan="5">No openings found.</td></tr>}</tbody></table></div>
