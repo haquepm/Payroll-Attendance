@@ -1,4 +1,5 @@
 "use client";
+import "./recruitment.css";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
