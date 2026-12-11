@@ -34,3 +34,21 @@
 .recruitment-footer{text-align:center;color:#8196aa;font-size:11px;margin-top:32px}
 @media(max-width:900px){.recruitment-grid{grid-template-columns:1fr}.recruitment-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.recruitment-shell{padding:18px 12px 40px}.recruitment-header{align-items:flex-start;flex-direction:column;padding:20px 17px}.recruitment-header h1{font-size:27px}.recruitment-header-actions{width:100%;justify-content:space-between}.recruitment-metrics{gap:8px}.recruitment-metrics article{padding:13px}.recruitment-metrics strong{font-size:23px}.recruitment-card{padding:15px}.recruitment-two{grid-template-columns:1fr}.recruitment-tabs{overflow:auto}.recruitment-tabs button{white-space:nowrap}}
+
+
+/* Recruitment interaction polish */
+@keyframes recruitmentScreenIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes recruitmentToastIn{0%{opacity:0;transform:translateY(-12px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes recruitmentCheckPop{0%{transform:scale(.55);opacity:.3}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.recruitment-shell,.ri-shell,.of-shell{animation:recruitmentScreenIn .42s ease-out both}
+.recruitment-card,.recruitment-metrics article,.ri-card,.of-card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.recruitment-card:hover,.ri-card:hover,.of-card:hover{border-color:#3b5c78;box-shadow:0 16px 34px #020b1666}
+.recruitment-primary,.recruitment-secondary,.ri-form button,.ri-light,.of-shell button,.recruitment-nav-button,.ri-nav-button,.of-nav-button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.recruitment-primary:hover:not(:disabled),.recruitment-secondary:hover:not(:disabled),.ri-form button:hover:not(:disabled),.ri-light:hover:not(:disabled),.of-shell button:hover:not(:disabled),.recruitment-nav-button:hover,.ri-nav-button:hover,.of-nav-button:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 7px 18px #020b1640}
+.recruitment-toast{display:flex;align-items:center;gap:12px;margin:14px 0;padding:14px 17px;border:1px solid #269b72;border-radius:12px;background:linear-gradient(110deg,#103e37,#124b3d);color:#d9fff0;font-size:13px;font-weight:700;box-shadow:0 10px 25px #020b1640;animation:recruitmentToastIn .28s ease-out both}
+.recruitment-toast-check{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;background:#32c48d;color:#062d23;font-size:19px;font-weight:1000;box-shadow:0 0 0 4px #32c48d22;animation:recruitmentCheckPop .35s .08s ease-out both}
+.recruitment-workflow-nav{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:30px 0 14px}
+.recruitment-nav-button,.ri-nav-button,.of-nav-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 17px;border:1px solid #45617a;border-radius:11px;background:linear-gradient(145deg,#173b59,#102944);color:#f5f8fc!important;text-decoration:none!important;font-size:13px;font-weight:800;box-shadow:0 7px 18px #020b1630}
+.recruitment-nav-button span{color:#f4c542;font-size:17px}
+.ri-nav-button,.of-nav-button{white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.recruitment-shell,.ri-shell,.of-shell,.recruitment-toast,.recruitment-toast-check{animation:none!important}.recruitment-card,.recruitment-metrics article,.ri-card,.of-card,.recruitment-primary,.recruitment-secondary,.ri-form button,.ri-light,.of-shell button{transition:none!important}}
