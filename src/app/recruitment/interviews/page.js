@@ -75,10 +75,17 @@ export default function RecruitmentInterviewsPage() {
       const candidatePhone=app?.candidate?.whatsapp_number||app?.candidate?.mobile_number;
       const responseUrl=window.location.origin+"/recruitment/interview-response?token="+encodeURIComponent(invitationToken);
       if(candidatePhone){
-        const {error:ne}=await db.from("recruitment_notifications").insert({event_type:"interview_invitation",recipient_type:"candidate",recipient_reference:app.candidate.candidate_number,recipient_phone:candidatePhone,idempotency_key:"interview-invite:"+v.id,payload:{candidate_name:app.candidate.full_name,opening_title:app.opening?.title,scheduled_at:new Date(form.scheduled_at).toISOString(),mode:form.interview_mode,venue:form.venue,meeting_url:form.meeting_url,response_url:responseUrl}});
+        const idempotencyKey="interview-invite:"+v.id;
+        const {error:ne}=await db.from("recruitment_notifications").insert({event_type:"interview_invitation",recipient_type:"candidate",recipient_reference:app.candidate.candidate_number,recipient_phone:candidatePhone,idempotency_key:idempotencyKey,payload:{candidate_name:app.candidate.full_name,opening_title:app.opening?.title,scheduled_at:new Date(form.scheduled_at).toISOString(),mode:form.interview_mode,venue:form.venue,meeting_url:form.meeting_url,response_url:responseUrl}});
         if(ne)throw ne;
+        const {data:sendResult,error:sendError}=await db.functions.invoke("send-recruitment-invitation",{body:{idempotencyKey}});
+        if(sendError)throw new Error("Interview scheduled, but WhatsApp sending failed: "+sendError.message);
+        if(sendResult?.error)throw new Error("Interview scheduled, but WhatsApp sending failed: "+sendResult.error);
+        setNotice("Interview scheduled and WhatsApp invitation accepted by OpenWA.");
+      } else {
+        setNotice("Interview scheduled, but candidate has no WhatsApp/mobile number; add contact details before sending invitation.");
       }
-      setForm(blank);setAssignees([]);setNotice(candidatePhone?"Interview scheduled. Invitation is queued for WhatsApp delivery.":"Interview scheduled, but candidate has no WhatsApp/mobile number; add contact details before sending invitation.");await load();
+      setForm(blank);setAssignees([]);await load();
     } catch(ex){setError(ex.message||"Could not schedule interview.");}
     finally{setBusy(false);}
   }
