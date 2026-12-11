@@ -37,9 +37,12 @@ export default function RecruitmentOffersPage(){
  async function issue(offer){
   if(!hr||offer.status!=="draft")return;setBusy(true);setError("");try{
    const {data:v,error:ve}=await db.from("offer_letter_versions").select("id").eq("offer_id",offer.id).eq("version_number",offer.current_version).single();if(ve)throw ve;
-   const {error:ue}=await db.from("offer_letters").update({status:"pending_acceptance",issued_at:new Date().toISOString(),issued_by:session.user.id}).eq("id",offer.id).eq("status","draft");if(ue)throw ue;
+   const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
+   const tokenHash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token)).then(x=>Array.from(new Uint8Array(x),b=>b.toString(16).padStart(2,"0")).join(""));
+   const issuedAt=new Date().toISOString(),expiresAt=new Date(Date.now()+7*86400000).toISOString();
+   const {error:ue}=await db.from("offer_letters").update({status:"pending_acceptance",signing_token_hash:tokenHash,expires_at:expiresAt,issued_at:issuedAt,issued_by:session.user.id}).eq("id",offer.id).eq("status","draft");if(ue)throw ue;
    const app=rows.find(x=>x.id===offer.application_id),phone=app?.candidate?.whatsapp_number||app?.candidate?.mobile_number;
-   if(phone){const {error:ne}=await db.from("recruitment_notifications").insert({event_type:"offer_issued",recipient_type:"candidate",recipient_reference:app.candidate.id,recipient_phone:phone,idempotency_key:"offer-issued:"+offer.id,payload:{offer_number:offer.offer_number,offer_id:offer.id,offer_version_id:v.id}});if(ne)throw ne}
+   if(phone){const offerUrl=window.location.origin+"/recruitment/offer?token="+token;const {error:ne}=await db.from("recruitment_notifications").insert({event_type:"offer_issued",recipient_type:"candidate",recipient_reference:app.candidate.id,recipient_phone:phone,idempotency_key:"offer-issued:"+offer.id,payload:{offer_number:offer.offer_number,offer_id:offer.id,offer_version_id:v.id,offer_url:offerUrl}});if(ne)throw ne}
    setNotice(phone?"Offer issued and delivery queued. WhatsApp delivery is pending notification-worker integration.":"Offer issued, but candidate contact number is missing.");await load();
   }catch(e){setError(e.message)}finally{setBusy(false)}
  }
