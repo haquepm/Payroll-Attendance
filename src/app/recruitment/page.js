@@ -197,7 +197,7 @@ export default function RecruitmentPage() {
       </form>}
       <section className="recruitment-card"><div className="recruitment-list-head"><div><p className="recruitment-eyebrow">CANDIDATE PIPELINE</p><h2>Recent candidates</h2></div><button className="recruitment-secondary" onClick={loadData} disabled={busy}>Refresh</button></div><div className="recruitment-table-wrap"><table className="recruitment-table"><thead><tr><th>Candidate</th><th>Mobile</th><th>Qualification</th><th>Experience</th><th>Application stage</th></tr></thead><tbody>{candidates.map(c=>{const app=applications.find(a=>a.candidate_id===c.id);return <tr key={c.id}><td><strong>{c.full_name}</strong><small>{c.candidate_number}</small></td><td>{c.mobile_number}</td><td>{c.qualification||"—"}</td><td>{c.total_experience??"—"}</td><td>{app?.stage||"—"}</td></tr>;})}{!candidates.length&&<tr><td colSpan="5">No candidates registered yet.</td></tr>}</tbody></table></div></section>
     </section>}
-    <nav className="recruitment-footer" style={{display:"flex",gap:16,flexWrap:"wrap"}}><a href="/recruitment/interviews">Interview & selection workspace</a><a href="/recruitment/offers">Offer letters</a></nav>
+    <nav className="recruitment-footer" style={{display:"flex",gap:16,flexWrap:"wrap"}}><a href="/recruitment/interviews">Interview & selection workspace</a><a href="/recruitment/offers">Offer letters</a><a href="/recruitment/onboarding">Appointment & onboarding</a></nav>
     <footer className="recruitment-footer">Crescent Contractors · Recruitment Management</footer>
   </main>;
 }
