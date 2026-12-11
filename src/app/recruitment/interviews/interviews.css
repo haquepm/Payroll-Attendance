@@ -17,3 +17,15 @@
 .recruitment-nav-button span{color:#f4c542;font-size:17px}
 .ri-nav-button,.of-nav-button{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.recruitment-shell,.ri-shell,.of-shell,.recruitment-toast,.recruitment-toast-check{animation:none!important}.recruitment-card,.recruitment-metrics article,.ri-card,.of-card,.recruitment-primary,.recruitment-secondary,.ri-form button,.ri-light,.of-shell button{transition:none!important}}
+
+/* Centered in-screen feedback modal */
+.ri-modal-backdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:22px;background:rgba(2,10,22,.76);backdrop-filter:blur(7px);animation:riBackdropIn .2s ease-out both}
+.ri-feedback-modal{position:relative;width:min(560px,52vw);min-width:min(320px,100%);max-height:80vh;overflow:auto;padding:38px 36px 30px;border-radius:22px;text-align:center;background:linear-gradient(150deg,#173753,#0b2037);border:1px solid #42627c;box-shadow:0 30px 100px #0009;animation:riModalIn .26s cubic-bezier(.2,.8,.2,1) both}
+.ri-feedback-modal h2{margin:15px 0 9px;color:#fff;font-size:23px}.ri-feedback-modal p{margin:0;color:#d3deea;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.ri-modal-symbol{width:64px;height:64px;margin:auto;display:grid;place-items:center;border-radius:50%;font-size:38px;font-weight:900;background:#1eaf78;color:#052d22;box-shadow:0 0 0 9px #1eaf7822;animation:riSymbolPop .38s .08s ease-out both}
+.ri-feedback-modal.is-error .ri-modal-symbol{background:#e35c69;color:#fff;box-shadow:0 0 0 9px #e35c6922}
+.ri-modal-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:#b8c8d8;font-size:28px;cursor:pointer}
+.ri-modal-ok{margin-top:24px;min-width:120px;padding:11px 22px;border:0;border-radius:10px;background:linear-gradient(135deg,#ffdc70,#f4c542);color:#102944;font-weight:900;cursor:pointer}
+@keyframes riBackdropIn{from{opacity:0}to{opacity:1}}@keyframes riModalIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes riSymbolPop{0%{transform:scale(.5)}75%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media(max-width:700px){.ri-feedback-modal{width:min(100%,440px);padding:32px 22px 24px}.ri-feedback-modal h2{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.ri-modal-backdrop,.ri-feedback-modal,.ri-modal-symbol{animation:none!important}}
