@@ -357,6 +357,37 @@ for all to authenticated
 using (exists (select 1 from public.user_profiles p where p.user_id=(select auth.uid()) and p.is_active and p.role in ('admin','management')))
 with check (exists (select 1 from public.user_profiles p where p.user_id=(select auth.uid()) and p.is_active and p.role in ('admin','management')));
 
+create policy recruitment_candidates_management_read on public.recruitment_candidates
+for select to authenticated using (
+  exists (select 1 from public.user_profiles p where p.user_id=(select auth.uid()) and p.is_active and p.role='management')
+);
+create policy recruitment_candidates_interviewer_read on public.recruitment_candidates
+for select to authenticated using (
+  exists (
+    select 1
+    from public.recruitment_applications a
+    join public.recruitment_interviews v on v.application_id=a.id
+    join public.recruitment_interviewers i on i.interview_id=v.id
+    where a.candidate_id=recruitment_candidates.id and i.interviewer_user_id=(select auth.uid())
+  )
+);
+create policy recruitment_applications_interviewer_read on public.recruitment_applications
+for select to authenticated using (
+  exists (
+    select 1 from public.recruitment_interviews v
+    join public.recruitment_interviewers i on i.interview_id=v.id
+    where v.application_id=recruitment_applications.id and i.interviewer_user_id=(select auth.uid())
+  )
+);
+create policy recruitment_interviews_interviewer_read on public.recruitment_interviews
+for select to authenticated using (
+  exists (select 1 from public.recruitment_interviewers i where i.interview_id=recruitment_interviews.id and i.interviewer_user_id=(select auth.uid()))
+);
+create policy recruitment_approvals_hr_read on public.recruitment_management_approvals
+for select to authenticated using (
+  exists (select 1 from public.user_profiles p where p.user_id=(select auth.uid()) and p.is_active and p.role in ('admin','hr'))
+);
+
 create policy recruitment_interviewer_assignments_read on public.recruitment_interviewers
 for select to authenticated using (
   interviewer_user_id=(select auth.uid())
