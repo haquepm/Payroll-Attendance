@@ -14,7 +14,7 @@ export default function RecruitmentInterviewsPage() {
   const [apps,setApps] = useState([]), [interviews,setInterviews] = useState([]), [people,setPeople] = useState([]);
   const [assignments,setAssignments] = useState([]), [evaluations,setEvaluations] = useState([]), [externalInterviewers,setExternalInterviewers] = useState([]), [externalEvaluations,setExternalEvaluations] = useState([]);
   const [selectedApp,setSelectedApp] = useState(""), [selectedInterview,setSelectedInterview] = useState("");
-  const [form,setForm] = useState(blank), [assignees,setAssignees] = useState([]), [newInterviewer,setNewInterviewer] = useState({full_name:"",whatsapp_number:""});
+  const [form,setForm] = useState(blank), [assignedExternalIds,setAssignedExternalIds] = useState([]), [newInterviewer,setNewInterviewer] = useState({full_name:"",whatsapp_number:""});
   const [evaluation,setEvaluation] = useState({technical_rating:3,experience_rating:3,communication_rating:3,problem_solving_rating:3,suitability_rating:3,strengths:"",concerns:"",remarks:"",recommendation:"hold",proposed_designation:"",proposed_salary:"",probation_required:false,probation_months:"",proposed_department:"",proposed_project_name:"",proposed_joining_date:"",reporting_authority:"",proposed_conditions:""});
   const [decision,setDecision] = useState({decision:"hold",approved_designation:"",approved_salary:"",probation_required:false,probation_months:"",department:"",project_name:"",reporting_authority:"",joining_date:"",conditions:"",decision_notes:""});
   const [busy,setBusy] = useState(false), [error,setError] = useState(""), [notice,setNotice] = useState("");
@@ -80,7 +80,7 @@ export default function RecruitmentInterviewsPage() {
     finally {setBusy(false);}
   }
   async function schedule(e) {
-    e.preventDefault(); if(!isHR||!selectedApp||!assignees.length)return;
+    e.preventDefault(); if(!isHR||!selectedApp)return;
     setBusy(true);setError("");setNotice("");
     try {
       const invitationToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join("");
@@ -88,13 +88,6 @@ export default function RecruitmentInterviewsPage() {
       const expiresAt = new Date(Date.now()+48*60*60*1000).toISOString();
       const {data:v,error:ve}=await db.from("recruitment_interviews").insert({...form,application_id:selectedApp,scheduled_at:new Date(form.scheduled_at).toISOString(),invitation_token_hash:tokenHash,invitation_expires_at:expiresAt,created_by:session.user.id}).select("id").single();
       if(ve)throw ve;
-      const rows=await Promise.all(assignees.map(async interviewer_id=>{
-        const seed=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
-        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(seed));
-        const token_hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-        return {interview_id:v.id,interviewer_id,token_hash,expires_at:new Date(Date.now()+7*86400000).toISOString(),status:"sent",created_by:session.user.id};
-      }));
-      const {error:ae}=await db.from("recruitment_interviewer_evaluation_links").insert(rows);if(ae)throw ae;
       const app=apps.find(x=>x.id===selectedApp);
       const candidatePhone=app?.candidate?.whatsapp_number||app?.candidate?.mobile_number;
       const publicBaseUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://payroll.crescentcontractors.com").replace(/\/+$/,"");
@@ -110,7 +103,7 @@ export default function RecruitmentInterviewsPage() {
       } else {
         setNotice("Interview scheduled, but candidate has no WhatsApp/mobile number; add contact details before sending invitation.");
       }
-      setForm(blank);setAssignees([]);await load();
+      setForm(blank);setAssignedExternalIds([]);await load();
     } catch(ex){setError(ex.message||"Could not schedule interview.");}
     finally{setBusy(false);}
   }
@@ -130,25 +123,41 @@ export default function RecruitmentInterviewsPage() {
   }
   async function sendExternalEvaluationForms(interviewId) {
     if (!isHR) return;
+    if (!assignedExternalIds.length) {
+      setError("Select at least one interviewer after marking the candidate as reported.");
+      return;
+    }
     setBusy(true); setError(""); setNotice("");
     try {
-      const assigned = externalEvaluations.filter(x => x.interview_id === interviewId);
-      if (!assigned.length) throw new Error("No external interviewers are assigned to this interview. Assign an interviewer first.");
-      const pending = assigned.filter(x => x.status !== "submitted");
-      if (!pending.length) {
-        setNotice("All assigned interviewers have already submitted their evaluations.");
-        return;
-      }
+      const existing = externalEvaluations.filter(x => x.interview_id === interviewId);
       const invitations = [];
-      for (const link of pending) {
+      for (const interviewer_id of assignedExternalIds) {
+        const interviewer = externalInterviewers.find(x => x.id === interviewer_id);
+        if (!interviewer) continue;
+        const prior = existing.find(x => x.interviewer_id === interviewer_id);
+        if (prior?.status === "submitted") continue;
         const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
         const token_hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-        const { data, error: updateError } = await db.from("recruitment_interviewer_evaluation_links")
-          .update({ token_hash, expires_at: new Date(Date.now() + 7 * 86400000).toISOString(), status: "sent", sent_at: new Date().toISOString(), submitted_at: null, evaluation: null })
-          .eq("id", link.id).eq("status", "sent").select("id").single();
-        if (updateError || !data) throw updateError || new Error("Could not prepare an evaluation link for " + (link.interviewer?.full_name || "an interviewer") + ".");
-        invitations.push({ id: data.id, token });
+        let row;
+        if (prior) {
+          const { data, error: updateError } = await db.from("recruitment_interviewer_evaluation_links")
+            .update({ token_hash, expires_at: new Date(Date.now() + 7 * 86400000).toISOString(), status: "sent", sent_at: new Date().toISOString(), submitted_at: null, evaluation: null })
+            .eq("id", prior.id).select("id").single();
+          if (updateError) throw updateError;
+          row = data;
+        } else {
+          const { data, error: insertError } = await db.from("recruitment_interviewer_evaluation_links")
+            .insert({ interview_id: interviewId, interviewer_id, token_hash, expires_at: new Date(Date.now() + 7 * 86400000).toISOString(), status: "sent", created_by: session.user.id })
+            .select("id").single();
+          if (insertError) throw insertError;
+          row = data;
+        }
+        invitations.push({ id: row.id, token });
+      }
+      if (!invitations.length) {
+        setNotice("All selected interviewers have already submitted their evaluations.");
+        return;
       }
       const { data: result, error: invokeError } = await db.functions.invoke("send-interviewer-evaluation", {
         body: { interviewId, invitations }
@@ -158,7 +167,8 @@ export default function RecruitmentInterviewsPage() {
         const details = result.failed.map(x => x.error).filter(Boolean).join("; ");
         throw new Error((result.message || "Some evaluation forms could not be sent.") + (details ? " " + details : ""));
       }
-      setNotice(result?.message || "Evaluation forms sent to assigned interviewers through WhatsApp.");
+      setNotice(result?.message || "Evaluation forms sent to selected interviewers through WhatsApp.");
+      setAssignedExternalIds([]);
       await load();
     } catch (ex) {
       setError(ex.message || "Could not send interviewer evaluation forms.");
@@ -195,15 +205,15 @@ export default function RecruitmentInterviewsPage() {
       <label>Candidate application<select required value={selectedApp} onChange={e=>setSelectedApp(e.target.value)}><option value="">Choose candidate</option>{apps.map(a=><option key={a.id} value={a.id}>{a.application_number} · {a.candidate?.full_name} · {a.opening?.title}</option>)}</select></label>
       <div className="ri-grid"><label>Date & time<input type="datetime-local" required value={form.scheduled_at} onChange={e=>setForm({...form,scheduled_at:e.target.value})}/></label><label>Round<input type="number" min="1" value={form.round_number} onChange={e=>setForm({...form,round_number:Number(e.target.value)})}/></label><label>Mode<select value={form.interview_mode} onChange={e=>setForm({...form,interview_mode:e.target.value})}><option value="physical">In person</option><option value="online">Online</option></select></label><label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})} placeholder="Office / project site"/></label></div>
       {form.interview_mode==="online"&&<label>Meeting URL<input type="url" value={form.meeting_url} onChange={e=>setForm({...form,meeting_url:e.target.value})}/></label>}
-      <label>Assign interviewers <select multiple value={assignees} onChange={e=>setAssignees(Array.from(e.target.selectedOptions).map(o=>o.value))}>{externalInterviewers.map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.whatsapp_number}</option>)}</select><small>Select multiple interviewers from the directory. No portal login required.</small></label>
-      <button disabled={busy||!selectedApp||!assignees.length}>Schedule interview</button>
+      
+      <button disabled={busy||!selectedApp}>Schedule interview</button>
     </form></section>}
     <section className="ri-card"><div className="ri-section-head"><h2>{isInterviewer?"My assigned interviews":"Interview register"}</h2><button className="ri-light" onClick={load} disabled={busy}>Refresh</button></div>
-      <div className="ri-table-wrap"><table><thead><tr><th>Candidate</th><th>Opening</th><th>Schedule</th><th>Response</th><th>Attendance</th><th>Action</th></tr></thead><tbody>{visibleInterviews.map(v=><tr key={v.id}><td>{v.application?.candidate?.full_name}<small>{v.application?.application_number}</small></td><td>{v.application?.opening?.title}</td><td>{new Date(v.scheduled_at).toLocaleString("en-IN")}</td><td>{v.candidate_response}</td><td>{v.attendance_status}</td><td><button className="ri-light" onClick={()=>setSelectedInterview(v.id)}>Open</button>{isHR&&<><button className="ri-light" onClick={()=>resendInvitation(v.id)} disabled={busy}>Send WhatsApp</button><button className="ri-light" onClick={()=>attendance(v.id,"reported")} disabled={busy}>Reported</button><button className="ri-light" onClick={()=>attendance(v.id,"not_reported")} disabled={busy}>Absent</button>{v.attendance_status==="reported"&&<button className="ri-light" onClick={()=>sendExternalEvaluationForms(v.id)} disabled={busy}>Send Evaluation Form</button>}</>}</td></tr>)}</tbody></table></div>
+      <div className="ri-table-wrap"><table><thead><tr><th>Candidate</th><th>Opening</th><th>Schedule</th><th>Response</th><th>Attendance</th><th>Action</th></tr></thead><tbody>{visibleInterviews.map(v=><tr key={v.id}><td>{v.application?.candidate?.full_name}<small>{v.application?.application_number}</small></td><td>{v.application?.opening?.title}</td><td>{new Date(v.scheduled_at).toLocaleString("en-IN")}</td><td>{v.candidate_response}</td><td>{v.attendance_status}</td><td><button className="ri-light" onClick={()=>setSelectedInterview(v.id)}>Open</button>{isHR&&<><button className="ri-light" onClick={()=>resendInvitation(v.id)} disabled={busy}>Send WhatsApp</button><button className="ri-light" onClick={()=>attendance(v.id,"reported")} disabled={busy}>Reported</button><button className="ri-light" onClick={()=>attendance(v.id,"not_reported")} disabled={busy}>Absent</button></>}</td></tr>)}</tbody></table></div>
     </section>
     {current&&<section className="ri-card"><h2>Interview: {current.application?.candidate?.full_name}</h2><p>Round {current.round_number} · {current.attendance_status}</p>
       {isInterviewer&&<form className="ri-form" onSubmit={submitEvaluation}><h3>Independent evaluation</h3>{["technical_rating","experience_rating","communication_rating","problem_solving_rating","suitability_rating"].map(k=><label key={k}>{k.replaceAll("_"," ")} (1–5)<input type="number" min="1" max="5" required value={evaluation[k]} onChange={e=>setEvaluation({...evaluation,[k]:Number(e.target.value)})}/></label>)}<label>Strengths<textarea value={evaluation.strengths} onChange={e=>setEvaluation({...evaluation,strengths:e.target.value})}/></label><label>Concerns<textarea value={evaluation.concerns} onChange={e=>setEvaluation({...evaluation,concerns:e.target.value})}/></label><label>Remarks<textarea value={evaluation.remarks} onChange={e=>setEvaluation({...evaluation,remarks:e.target.value})}/></label><div className="ri-grid"><label>Proposed designation<input value={evaluation.proposed_designation} onChange={e=>setEvaluation({...evaluation,proposed_designation:e.target.value})}/></label><label>Proposed salary (₹)<input type="number" min="0" value={evaluation.proposed_salary} onChange={e=>setEvaluation({...evaluation,proposed_salary:e.target.value})}/></label><label>Department<input value={evaluation.proposed_department} onChange={e=>setEvaluation({...evaluation,proposed_department:e.target.value})}/></label><label>Project / site<input value={evaluation.proposed_project_name} onChange={e=>setEvaluation({...evaluation,proposed_project_name:e.target.value})}/></label><label>Reporting authority<input value={evaluation.reporting_authority} onChange={e=>setEvaluation({...evaluation,reporting_authority:e.target.value})}/></label><label>Proposed joining date<input type="date" value={evaluation.proposed_joining_date} onChange={e=>setEvaluation({...evaluation,proposed_joining_date:e.target.value})}/></label></div><label><input type="checkbox" checked={evaluation.probation_required} onChange={e=>setEvaluation({...evaluation,probation_required:e.target.checked})}/> Probation required</label>{evaluation.probation_required&&<label>Probation months<input type="number" min="1" value={evaluation.probation_months} onChange={e=>setEvaluation({...evaluation,probation_months:e.target.value})}/></label>}<label>Proposed employment conditions<textarea value={evaluation.proposed_conditions} onChange={e=>setEvaluation({...evaluation,proposed_conditions:e.target.value})}/></label><label>Recommendation<select value={evaluation.recommendation} onChange={e=>setEvaluation({...evaluation,recommendation:e.target.value})}><option value="recommended">Recommended</option><option value="hold">Hold</option><option value="not_recommended">Not recommended</option></select></label><button disabled={busy||current.attendance_status!=="reported"||!!myEvaluation}>Submit evaluation</button>{current.attendance_status!=="reported"&&<small>Evaluation opens after HR marks the candidate as reported.</small>}{myEvaluation&&<small>Your evaluation has already been submitted.</small>}</form>}
-      {isHR&&<div className="ri-evals"><h3>External interviewer evaluation status</h3>{externalEvaluations.filter(x=>x.interview_id===current.id).map(x=><article key={x.id}><strong>{x.interviewer?.full_name||"External interviewer"}</strong><span>{x.status==="submitted"?"Submitted":x.status==="sent"?"Awaiting response":x.status}</span>{x.submitted_at&&<small>Received {new Date(x.submitted_at).toLocaleString("en-IN")}</small>}</article>)}{!externalEvaluations.some(x=>x.interview_id===current.id)&&<p>No external interviewers are assigned to this interview.</p>}</div>}
+      {isHR&&{isHR&&current.attendance_status==="reported"&&<div className="ri-form"><h3>Assign interviewers and request evaluation</h3><label>Select external interviewers<select multiple value={assignedExternalIds} onChange={e=>setAssignedExternalIds(Array.from(e.target.selectedOptions).map(o=>o.value))}>{externalInterviewers.map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.whatsapp_number}</option>)}</select><small>Choose interviewers only after the candidate has been marked as reported. The evaluation request will be sent by WhatsApp.</small></label><button type="button" disabled={busy||!assignedExternalIds.length} onClick={()=>sendExternalEvaluationForms(current.id)}>Assign &amp; Send Evaluation Form</button></div>}<div className="ri-evals"><h3>External interviewer evaluation status</h3>{externalEvaluations.filter(x=>x.interview_id===current.id).map(x=><article key={x.id}><strong>{x.interviewer?.full_name||"External interviewer"}</strong><span>{x.status==="submitted"?"Submitted":x.status==="sent"?"Awaiting response":x.status}</span>{x.submitted_at&&<small>Received {new Date(x.submitted_at).toLocaleString("en-IN")}</small>}</article>)}{!externalEvaluations.some(x=>x.interview_id===current.id)&&<p>No external interviewers are assigned to this interview.</p>}</div>}
       <div className="ri-evals"><h3>Submitted evaluations</h3>{evaluations.filter(e=>e.interview_id===current.id).map(e=><article key={e.id}><strong>{people.find(p=>p.user_id===e.interviewer_user_id)?.full_name||"Interviewer"}</strong><span>{e.recommendation.replaceAll("_"," ")} · Suitability {e.suitability_rating}/5</span><p>{e.remarks||"No remarks"}</p></article>)}</div>
       {isManagement&&<form className="ri-form ri-decision" onSubmit={approve}><h3>Management final decision</h3><label>Decision<select value={decision.decision} onChange={e=>setDecision({...decision,decision:e.target.value})}><option value="selected">Select candidate</option><option value="rejected">Reject</option><option value="hold">Hold</option><option value="further_interview">Further interview</option></select></label><div className="ri-grid"><label>Approved designation<input value={decision.approved_designation} onChange={e=>setDecision({...decision,approved_designation:e.target.value})}/></label><label>Approved salary (₹)<input type="number" min="0" value={decision.approved_salary} onChange={e=>setDecision({...decision,approved_salary:e.target.value})}/></label><label>Department<input value={decision.department} onChange={e=>setDecision({...decision,department:e.target.value})}/></label><label>Project / site<input value={decision.project_name} onChange={e=>setDecision({...decision,project_name:e.target.value})}/></label><label>Reporting authority<input value={decision.reporting_authority} onChange={e=>setDecision({...decision,reporting_authority:e.target.value})}/></label><label>Joining date<input type="date" value={decision.joining_date} onChange={e=>setDecision({...decision,joining_date:e.target.value})}/></label></div><label><input type="checkbox" checked={decision.probation_required} onChange={e=>setDecision({...decision,probation_required:e.target.checked})}/> Probation required</label>{decision.probation_required&&<label>Probation months<input type="number" min="1" value={decision.probation_months} onChange={e=>setDecision({...decision,probation_months:e.target.value})}/></label>}<label>Conditions<textarea value={decision.conditions} onChange={e=>setDecision({...decision,conditions:e.target.value})}/></label><label>Decision notes<textarea value={decision.decision_notes} onChange={e=>setDecision({...decision,decision_notes:e.target.value})}/></label><button disabled={busy}>Record management decision</button></form>}
     </section>}
