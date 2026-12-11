@@ -66,6 +66,19 @@ export default function RecruitmentInterviewsPage() {
   const current = interviews.find(v=>v.id===selectedInterview);
   const myEvaluation = evaluations.find(e=>e.interview_id===selectedInterview&&e.interviewer_user_id===session?.user?.id);
 
+
+  async function addExternalInterviewer(e) {
+    e.preventDefault(); if(!isHR)return;
+    setBusy(true);setError("");setNotice("");
+    try {
+      const phone=newInterviewer.whatsapp_number.replace(/\\D/g,"");
+      if(phone.length<10||phone.length>15)throw new Error("Enter a valid WhatsApp number.");
+      const {error:e}=await db.from("recruitment_external_interviewers").insert({full_name:newInterviewer.full_name.trim(),whatsapp_number:newInterviewer.whatsapp_number.trim(),normalized_phone:phone,created_by:session.user.id});
+      if(e)throw e;
+      setNewInterviewer({full_name:"",whatsapp_number:""});setNotice("Interviewer added.");await load();
+    } catch(ex) {setError(ex.message||"Could not add interviewer.");}
+    finally {setBusy(false);}
+  }
   async function schedule(e) {
     e.preventDefault(); if(!isHR||!selectedApp||!assignees.length)return;
     setBusy(true);setError("");setNotice("");
@@ -135,7 +148,7 @@ export default function RecruitmentInterviewsPage() {
   return <main className="ri-shell">
     <header className="ri-head"><div><small>CRESCENT CONTRACTORS · RECRUITMENT</small><h1>Interview &amp; Selection</h1><p>Schedule interviews, collect independent evaluations and record management decisions.</p></div><a className="ri-nav-button" href="/recruitment">← Candidate register</a></header>
     {(error||notice)&&<div className="ri-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget){setError("");setNotice("");}}}><section className={`ri-feedback-modal ${error?"is-error":"is-success"}`} role="alertdialog" aria-modal="true" aria-live="assertive" aria-labelledby="ri-feedback-title"><button className="ri-modal-close" type="button" aria-label="Close" onClick={()=>{setError("");setNotice("");}}>×</button><div className="ri-modal-symbol">{error?"!":"✓"}</div><h2 id="ri-feedback-title">{error?"Something needs attention":"Successfully completed"}</h2><p>{error||notice}</p><button className="ri-modal-ok" type="button" onClick={()=>{setError("");setNotice("");}}>Close</button></section></div>}
-    {isHR&&<section className="ri-card"><h2>Schedule interview</h2><form className="ri-form" onSubmit={schedule}>
+    {isHR&&{isHR&&<section className="ri-card"><h2>Interviewer directory</h2><form className="ri-form ri-grid" onSubmit={addExternalInterviewer}><label>Interviewer name<input required value={newInterviewer.full_name} onChange={e=>setNewInterviewer({...newInterviewer,full_name:e.target.value})} placeholder="Full name"/></label><label>WhatsApp number<input required type="tel" value={newInterviewer.whatsapp_number} onChange={e=>setNewInterviewer({...newInterviewer,whatsapp_number:e.target.value})} placeholder="919876543210"/></label><button disabled={busy}>Add interviewer</button></form><div className="ri-table-wrap"><table><thead><tr><th>Name</th><th>WhatsApp</th></tr></thead><tbody>{externalInterviewers.map(p=><tr key={p.id}><td>{p.full_name}</td><td>{p.whatsapp_number}</td></tr>)}</tbody></table></div></section>}{isHR&&<section className="ri-card"><h2>Schedule interview</h2><form className="ri-form" onSubmit={schedule}>
       <label>Candidate application<select required value={selectedApp} onChange={e=>setSelectedApp(e.target.value)}><option value="">Choose candidate</option>{apps.map(a=><option key={a.id} value={a.id}>{a.application_number} · {a.candidate?.full_name} · {a.opening?.title}</option>)}</select></label>
       <div className="ri-grid"><label>Date & time<input type="datetime-local" required value={form.scheduled_at} onChange={e=>setForm({...form,scheduled_at:e.target.value})}/></label><label>Round<input type="number" min="1" value={form.round_number} onChange={e=>setForm({...form,round_number:Number(e.target.value)})}/></label><label>Mode<select value={form.interview_mode} onChange={e=>setForm({...form,interview_mode:e.target.value})}><option value="physical">In person</option><option value="online">Online</option></select></label><label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})} placeholder="Office / project site"/></label></div>
       {form.interview_mode==="online"&&<label>Meeting URL<input type="url" value={form.meeting_url} onChange={e=>setForm({...form,meeting_url:e.target.value})}/></label>}
