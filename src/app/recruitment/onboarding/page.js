@@ -36,28 +36,16 @@ export default function OnboardingPage(){
  async function issueAppointment(offer){
   if(!allowed||!offer)return;setBusy(true);setError("");setNotice("");
   try{
-   const {data:existing,error:ex}=await db.from("appointment_letters").select("id,status").eq("offer_id",offer.id).maybeSingle();if(ex)throw ex;if(existing)throw new Error("An appointment letter already exists for this accepted offer.");
-   const candidate=offer.application?.candidate,termsRes=await db.from("offer_letter_versions").select("approved_terms_snapshot").eq("offer_id",offer.id).order("version_number",{ascending:false}).limit(1).single();if(termsRes.error)throw termsRes.error;
-   const appointmentNo=makeRef("CC-APT");
-   const raw=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
-   const phone=candidate?.whatsapp_number||candidate?.mobile_number||null;
-   const joiningUrl=window.location.origin+"/recruitment/joining?token="+raw;
-   const prefilled={candidate_name:candidate?.full_name,mobile_number:candidate?.mobile_number,whatsapp_number:candidate?.whatsapp_number,email:candidate?.email,designation:termsRes.data.approved_terms_snapshot?.designation,department:termsRes.data.approved_terms_snapshot?.department,project_name:termsRes.data.approved_terms_snapshot?.project_name,joining_date:termsRes.data.approved_terms_snapshot?.joining_date};
-   const {data:issued,error:issueError}=await db.rpc("issue_recruitment_appointment",{
-    p_application_id:offer.application_id,
-    p_offer_id:offer.id,
-    p_appointment_number:appointmentNo,
-    p_issued_by:session.user.id,
-    p_access_token_hash:await hash(raw),
-    p_access_token_expires_at:new Date(Date.now()+14*86400000).toISOString(),
-    p_prefilled_snapshot:prefilled,
-    p_recipient_phone:phone,
-    p_joining_url:joiningUrl
+   const response=await fetch("/api/recruitment/appointment",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+    body:JSON.stringify({offer_id:offer.id})
    });
-   if(issueError)throw issueError;
-   if(!issued?.length)throw new Error("Appointment issuance did not return a confirmation.");
-   setNotice("Appointment letter issued. Joining form link queued for WhatsApp delivery; actual sending depends on notification-worker integration.");await load();
-  }catch(e){setError(e.message||"Could not issue appointment letter.")}finally{setBusy(false)}
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"Could not issue appointment.");
+   setNotice(result.message||"Appointment issued.");
+   await load();
+  }catch(e){setError(e.message||"Could not issue appointment.");}finally{setBusy(false);}
  }
  if(!session)return <main className="of-shell"><section className="of-card">Sign in to continue.</section></main>;
  if(!allowed)return <main className="of-shell"><section className="of-card">Appointment issuance is restricted to HR and administrators.</section></main>;
