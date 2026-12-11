@@ -1,10 +1,6 @@
 begin;
 
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
-
-create or replace function private.accept_recruitment_offer(
+create or replace function public.accept_recruitment_offer(
   p_offer_id uuid,
   p_application_id uuid,
   p_offer_version_id uuid,
@@ -98,7 +94,7 @@ begin
 end;
 $$;
 
-create or replace function private.issue_recruitment_appointment(
+create or replace function public.issue_recruitment_appointment(
   p_application_id uuid,
   p_offer_id uuid,
   p_appointment_number text,
@@ -172,9 +168,9 @@ begin
 end;
 $$;
 
-revoke all on function private.accept_recruitment_offer(uuid,uuid,uuid,uuid,text,text,text,inet,text,text,text) from public, anon, authenticated;
-grant execute on function private.accept_recruitment_offer(uuid,uuid,uuid,uuid,text,text,text,inet,text,text,text) to service_role;
-revoke all on function private.issue_recruitment_appointment(uuid,uuid,text,uuid,text,timestamptz,jsonb,text,text) from public, anon, authenticated;
-grant execute on function private.issue_recruitment_appointment(uuid,uuid,text,uuid,text,timestamptz,jsonb,text,text) to service_role;
+revoke all on function public.accept_recruitment_offer(uuid,uuid,uuid,uuid,text,text,text,inet,text,text,text) from public, anon, authenticated;
+grant execute on function public.accept_recruitment_offer(uuid,uuid,uuid,uuid,text,text,text,inet,text,text,text) to service_role;
+revoke all on function public.issue_recruitment_appointment(uuid,uuid,text,uuid,text,timestamptz,jsonb,text,text) from public, anon, authenticated;
+grant execute on function public.issue_recruitment_appointment(uuid,uuid,text,uuid,text,timestamptz,jsonb,text,text) to service_role;
 
 commit;
