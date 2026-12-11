@@ -1,0 +1,54 @@
+:root{--rec-bg:#07182d;--rec-panel:#102944;--rec-panel-2:#153450;--rec-border:#294761;--rec-yellow:#f4c542;--rec-white:#f7f9fc;--rec-muted:#a9bacb;--rec-green:#38b987;--rec-red:#ff8585}
+.recruitment-shell{max-width:1440px;margin:0 auto;padding:32px 24px 56px;color:var(--rec-white);min-height:100vh;background:radial-gradient(ellipse at 85% 0%,#173b5c 0%,#0b2038 38%,var(--rec-bg) 76%)}
+.recruitment-header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:26px;padding:24px 26px;background:linear-gradient(120deg,#153653,#102944 65%,#183b58);border:1px solid #31516b;border-radius:20px;box-shadow:0 16px 40px #020b1680}
+.recruitment-header h1{font-size:32px;letter-spacing:-.8px;margin:5px 0;color:#fff}.recruitment-header p{margin:5px 0;color:var(--rec-muted)}
+.recruitment-eyebrow{font-size:10px!important;letter-spacing:1.7px;font-weight:900;color:var(--rec-yellow)!important;margin:0 0 7px!important}
+.recruitment-header-actions{display:flex;align-items:center;gap:12px;font-size:13px;color:#d5dfeb}
+.recruitment-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.recruitment-metrics article,.recruitment-card{background:linear-gradient(145deg,#122d48,#0e253d);border:1px solid var(--rec-border);border-radius:17px;box-shadow:0 12px 28px #020b164d}
+.recruitment-metrics article{padding:19px;position:relative;overflow:hidden}.recruitment-metrics article:after{content:"";position:absolute;right:-22px;top:-28px;width:90px;height:90px;border:16px solid #f4c54212;border-radius:50%}
+.recruitment-metrics span{display:block;font-size:12px;color:var(--rec-muted)}.recruitment-metrics strong{display:block;font-size:30px;margin-top:8px;color:#fff;letter-spacing:-.5px}
+.recruitment-tabs{display:flex;gap:8px;border-bottom:1px solid var(--rec-border);margin-bottom:18px}
+.recruitment-tabs button{border:0;background:transparent;padding:13px 17px;color:#b6c5d4;font-weight:750;cursor:pointer;border-bottom:3px solid transparent}
+.recruitment-tabs button.active{color:var(--rec-yellow);border-color:var(--rec-yellow)}
+.recruitment-grid{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.4fr);gap:18px;align-items:start}
+.recruitment-card{padding:22px;min-width:0}.recruitment-card h2{font-size:18px;margin:0 0 16px;color:#fff}
+.recruitment-form{display:flex;flex-direction:column;gap:13px}
+.recruitment-form label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:750;color:#d0dbe6}
+.recruitment-form input,.recruitment-form select,.recruitment-form textarea,.recruitment-search{width:100%;border:1px solid #36546d;border-radius:10px;padding:11px 12px;font:inherit;font-size:13px;color:#f8fafc;background:#091e33;min-width:0;outline:none;transition:border-color .18s,box-shadow .18s}
+.recruitment-form input:focus,.recruitment-form select:focus,.recruitment-form textarea:focus,.recruitment-search:focus{border-color:var(--rec-yellow);box-shadow:0 0 0 3px #f4c54220}
+.recruitment-form input::placeholder,.recruitment-search::placeholder{color:#8298ac}.recruitment-form input[type=date]{color-scheme:dark}
+.recruitment-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.recruitment-primary,.recruitment-secondary{border-radius:10px;padding:11px 15px;font-weight:800;font-size:12px;cursor:pointer;transition:transform .15s,filter .15s}
+.recruitment-primary{border:1px solid #f4c542;background:linear-gradient(135deg,#ffdc70,#f4c542);color:#14263a;box-shadow:0 5px 16px #f4c54225}.recruitment-primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.04)}.recruitment-primary:disabled{opacity:.55;cursor:not-allowed}
+.recruitment-secondary{border:1px solid #45617a;background:#173550;color:#f5f8fc}.recruitment-secondary:hover{border-color:var(--rec-yellow);color:var(--rec-yellow)}
+.recruitment-list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.recruitment-list-head h2{margin:0}.recruitment-search{margin-bottom:14px}
+.recruitment-table-wrap{overflow:auto}.recruitment-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+.recruitment-table th{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:#a9bacb;background:#183650}
+.recruitment-table th,.recruitment-table td{padding:13px 10px;border-bottom:1px solid #29445d;white-space:nowrap}.recruitment-table td{color:#e8eef5}.recruitment-table tbody tr:hover{background:#ffffff08}
+.recruitment-table td strong,.recruitment-table td small{display:block}.recruitment-table td small{color:#91a7bb;margin-top:3px;font-size:10px}
+.recruitment-status{display:inline-block;border-radius:30px;background:#29445d;color:#dbe6ef;padding:5px 10px;font-size:10px;text-transform:capitalize}
+.recruitment-status.open{background:#123f39;color:#8de4c1}.recruitment-status.closed{background:#512c37;color:#ffb0b0}
+.recruitment-alert{padding:12px 14px;border-radius:10px;margin:12px 0;font-size:13px}.recruitment-alert-error,.recruitment-error{background:#4a2531;color:#ffc1c1;border:1px solid #824354}.recruitment-alert-success{background:#123d37;color:#a5f0d0;border:1px solid #276b5c}
+.recruitment-login{max-width:440px;margin:10vh auto;background:#102944;border:1px solid var(--rec-border);border-radius:20px;padding:28px;color:#fff}.recruitment-login h1{font-size:28px;margin:4px 0}.recruitment-login>p{color:var(--rec-muted)}
+.recruitment-footer{text-align:center;color:#8196aa;font-size:11px;margin-top:32px}
+@media(max-width:900px){.recruitment-grid{grid-template-columns:1fr}.recruitment-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.recruitment-shell{padding:18px 12px 40px}.recruitment-header{align-items:flex-start;flex-direction:column;padding:20px 17px}.recruitment-header h1{font-size:27px}.recruitment-header-actions{width:100%;justify-content:space-between}.recruitment-metrics{gap:8px}.recruitment-metrics article{padding:13px}.recruitment-metrics strong{font-size:23px}.recruitment-card{padding:15px}.recruitment-two{grid-template-columns:1fr}.recruitment-tabs{overflow:auto}.recruitment-tabs button{white-space:nowrap}}
+
+
+/* Recruitment interaction polish */
+@keyframes recruitmentScreenIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes recruitmentToastIn{0%{opacity:0;transform:translateY(-12px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes recruitmentCheckPop{0%{transform:scale(.55);opacity:.3}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.recruitment-shell,.ri-shell,.of-shell{animation:recruitmentScreenIn .42s ease-out both}
+.recruitment-card,.recruitment-metrics article,.ri-card,.of-card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.recruitment-card:hover,.ri-card:hover,.of-card:hover{border-color:#3b5c78;box-shadow:0 16px 34px #020b1666}
+.recruitment-primary,.recruitment-secondary,.ri-form button,.ri-light,.of-shell button,.recruitment-nav-button,.ri-nav-button,.of-nav-button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.recruitment-primary:hover:not(:disabled),.recruitment-secondary:hover:not(:disabled),.ri-form button:hover:not(:disabled),.ri-light:hover:not(:disabled),.of-shell button:hover:not(:disabled),.recruitment-nav-button:hover,.ri-nav-button:hover,.of-nav-button:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 7px 18px #020b1640}
+.recruitment-toast{display:flex;align-items:center;gap:12px;margin:14px 0;padding:14px 17px;border:1px solid #269b72;border-radius:12px;background:linear-gradient(110deg,#103e37,#124b3d);color:#d9fff0;font-size:13px;font-weight:700;box-shadow:0 10px 25px #020b1640;animation:recruitmentToastIn .28s ease-out both}
+.recruitment-toast-check{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;background:#32c48d;color:#062d23;font-size:19px;font-weight:1000;box-shadow:0 0 0 4px #32c48d22;animation:recruitmentCheckPop .35s .08s ease-out both}
+.recruitment-workflow-nav{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:30px 0 14px}
+.recruitment-nav-button,.ri-nav-button,.of-nav-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 17px;border:1px solid #45617a;border-radius:11px;background:linear-gradient(145deg,#173b59,#102944);color:#f5f8fc!important;text-decoration:none!important;font-size:13px;font-weight:800;box-shadow:0 7px 18px #020b1630}
+.recruitment-nav-button span{color:#f4c542;font-size:17px}
+.ri-nav-button,.of-nav-button{white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.recruitment-shell,.ri-shell,.of-shell,.recruitment-toast,.recruitment-toast-check{animation:none!important}.recruitment-card,.recruitment-metrics article,.ri-card,.of-card,.recruitment-primary,.recruitment-secondary,.ri-form button,.ri-light,.of-shell button{transition:none!important}}
