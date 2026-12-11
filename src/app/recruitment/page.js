@@ -190,7 +190,7 @@ export default function RecruitmentPage() {
 
   return <main className="recruitment-shell">
     <header className="recruitment-header"><div><p className="recruitment-eyebrow">CRESCENT CONTRACTORS · HR MANAGEMENT</p><h1>Recruitment & Hiring</h1><p>Manage manpower openings and candidate applications.</p></div><div className="recruitment-header-actions"><span>{profile?.full_name || session.user.email}</span><button className="recruitment-secondary" onClick={()=>supabase.auth.signOut()}>Sign out</button></div></header>
-    {error&&<div className="recruitment-alert recruitment-alert-error">{error}</div>}{notice&&<div className="recruitment-alert recruitment-alert-success">{notice}</div>}
+    {error&&<div className="recruitment-alert recruitment-alert-error" role="alert">{error}</div>}{notice&&<div className="recruitment-toast" role="status" aria-live="polite"><span className="recruitment-toast-check">✓</span><span>{notice}</span></div>}
     <section className="recruitment-metrics">
       <article><span>Active openings</span><strong>{openings.filter(o=>o.status==="open").length}</strong></article>
       <article><span>Total vacancies</span><strong>{openings.filter(o=>o.status==="open").reduce((n,o)=>n+o.vacancies_total,0)}</strong></article>
@@ -231,7 +231,7 @@ export default function RecruitmentPage() {
       </form>}
       <section className="recruitment-card"><div className="recruitment-list-head"><div><p className="recruitment-eyebrow">CANDIDATE PIPELINE</p><h2>Recent candidates</h2></div><button className="recruitment-secondary" onClick={loadData} disabled={busy}>Refresh</button></div><div className="recruitment-table-wrap"><table className="recruitment-table"><thead><tr><th>Candidate</th><th>Mobile</th><th>Qualification</th><th>Experience</th><th>Application stage</th></tr></thead><tbody>{candidates.map(c=>{const app=applications.find(a=>a.candidate_id===c.id);return <tr key={c.id}><td><strong>{c.full_name}</strong><small>{c.candidate_number}</small></td><td>{c.mobile_number}</td><td>{c.qualification||"—"}</td><td>{c.total_experience??"—"}</td><td>{app?.stage||"—"}</td></tr>;})}{!candidates.length&&<tr><td colSpan="5">No candidates registered yet.</td></tr>}</tbody></table></div></section>
     </section>}
-    <nav className="recruitment-footer" style={{display:"flex",gap:16,flexWrap:"wrap"}}><a href="/recruitment/interviews">Interview & selection workspace</a><a href="/recruitment/offers">Offer letters</a><a href="/recruitment/onboarding">Appointment & onboarding</a></nav>
+    <nav className="recruitment-footer recruitment-workflow-nav"><a className="recruitment-nav-button" href="/recruitment/interviews">Interview &amp; selection <span>→</span></a><a className="recruitment-nav-button" href="/recruitment/offers">Offer letters <span>→</span></a><a className="recruitment-nav-button" href="/recruitment/onboarding">Appointment &amp; onboarding <span>→</span></a></nav>
     <footer className="recruitment-footer">Crescent Contractors · Recruitment Management</footer>
   </main>;
 }
