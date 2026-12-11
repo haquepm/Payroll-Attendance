@@ -29,3 +29,15 @@
 @keyframes riBackdropIn{from{opacity:0}to{opacity:1}}@keyframes riModalIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes riSymbolPop{0%{transform:scale(.5)}75%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media(max-width:700px){.ri-feedback-modal{width:min(100%,440px);padding:32px 22px 24px}.ri-feedback-modal h2{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.ri-modal-backdrop,.ri-feedback-modal,.ri-modal-symbol{animation:none!important}}
+
+/* Compact checkbox-based interviewer multi-select dropdown */
+.ri-multi-select{position:relative;display:inline-block;min-width:190px;max-width:260px;vertical-align:middle;color:#f7f9fc}
+.ri-multi-select>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 13px;border:1px solid #45617a;border-radius:9px;background:#091e33;color:#f7f9fc;font-size:12px;font-weight:750;white-space:nowrap}
+.ri-multi-select>summary::-webkit-details-marker{display:none}
+.ri-multi-select>summary:after{content:"▾";color:#f4c542;font-size:14px}
+.ri-multi-select[open]>summary{border-color:#f4c542;border-radius:9px 9px 0 0}
+.ri-multi-select-menu{position:absolute;z-index:30;top:100%;left:0;min-width:100%;width:max-content;max-width:min(320px,80vw);max-height:240px;overflow:auto;padding:6px;border:1px solid #45617a;border-top:0;border-radius:0 0 10px 10px;background:#091e33;box-shadow:0 14px 30px #020b1680}
+.ri-multi-select-menu label{display:flex!important;grid-template-columns:none!important;align-items:center;gap:9px!important;padding:9px 10px;border-radius:6px;white-space:nowrap;cursor:pointer;font-size:12px!important}
+.ri-multi-select-menu label:hover{background:#173b59}
+.ri-multi-select-menu input[type=checkbox]{width:15px!important;height:15px;min-width:15px;margin:0;accent-color:#f4c542}
+.ri-multi-select-menu span{color:#e8eef5}
