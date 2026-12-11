@@ -64,11 +64,21 @@ export default function RecruitmentInterviewsPage() {
     e.preventDefault(); if(!isHR||!selectedApp||!assignees.length)return;
     setBusy(true);setError("");setNotice("");
     try {
-      const {data:v,error:ve}=await db.from("recruitment_interviews").insert({...form,application_id:selectedApp,scheduled_at:new Date(form.scheduled_at).toISOString(),created_by:session.user.id}).select("id").single();
+      const invitationToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join("");
+      const tokenHash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(invitationToken)).then(buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join(""));
+      const expiresAt = new Date(Date.now()+48*60*60*1000).toISOString();
+      const {data:v,error:ve}=await db.from("recruitment_interviews").insert({...form,application_id:selectedApp,scheduled_at:new Date(form.scheduled_at).toISOString(),invitation_token_hash:tokenHash,invitation_expires_at:expiresAt,created_by:session.user.id}).select("id").single();
       if(ve)throw ve;
       const rows=assignees.map(user_id=>({interview_id:v.id,interviewer_user_id:user_id,assigned_by:session.user.id}));
       const {error:ae}=await db.from("recruitment_interviewers").insert(rows);if(ae)throw ae;
-      setForm(blank);setAssignees([]);setNotice("Interview scheduled and interviewers assigned.");await load();
+      const app=apps.find(x=>x.id===selectedApp);
+      const candidatePhone=app?.candidate?.whatsapp_number||app?.candidate?.mobile_number;
+      const responseUrl=window.location.origin+"/recruitment/interview-response?token="+encodeURIComponent(invitationToken);
+      if(candidatePhone){
+        const {error:ne}=await db.from("recruitment_notifications").insert({event_type:"interview_invitation",recipient_type:"candidate",recipient_reference:app.candidate.candidate_number,recipient_phone:candidatePhone,idempotency_key:"interview-invite:"+v.id,payload:{candidate_name:app.candidate.full_name,opening_title:app.opening?.title,scheduled_at:new Date(form.scheduled_at).toISOString(),mode:form.interview_mode,venue:form.venue,meeting_url:form.meeting_url,response_url:responseUrl}});
+        if(ne)throw ne;
+      }
+      setForm(blank);setAssignees([]);setNotice(candidatePhone?"Interview scheduled. Invitation is queued for WhatsApp delivery.":"Interview scheduled, but candidate has no WhatsApp/mobile number; add contact details before sending invitation.");await load();
     } catch(ex){setError(ex.message||"Could not schedule interview.");}
     finally{setBusy(false);}
   }
