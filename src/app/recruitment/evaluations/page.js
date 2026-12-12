@@ -14,7 +14,7 @@ export default function EvaluationReview(){
   try{
    const [{data,error},{data:approvalData,error:approvalError}]=await Promise.all([
     db.from("recruitment_interviewer_evaluation_links").select("id,interview_id,status,submitted_at,evaluation,interviewer:recruitment_external_interviewers(full_name),interview:recruitment_interviews(id,round_number,application:recruitment_applications(id,application_number,stage,candidate:recruitment_candidates(full_name,candidate_number),opening:recruitment_openings(title)))").eq("status","submitted").order("submitted_at",{ascending:false}),
-    db.from("recruitment_management_approvals").select("*").order("created_at",{ascending:false})
+    db.from("recruitment_management_approvals").select("*").order("decided_at",{ascending:false})
    ]);
    if(error)throw error;if(approvalError)throw approvalError;
    R(data||[]);A(approvalData||[]);C(old=>old?(data||[]).find(x=>x.id===old.id)||null:null);
