@@ -23,7 +23,8 @@ function printRecruitmentDocument(title,subtitle,content){
  </style></head><body><header><div class="brand">CRESCENT CONTRACTORS</div><h1>${escPrint(title)}</h1><div class="sub">${escPrint(subtitle)}</div></header>${content}<div class="muted">Confidential HR record · Printed on ${new Date().toLocaleString("en-IN")}</div><script>window.onload=()=>{window.print()};</script></body></html>`);
  w.document.close();
 }
-\nconst cash=v=>v==null||v===""?"Not provided":"₹ "+Number(v).toLocaleString("en-IN");
+
+const cash=v=>v==null||v===""?"Not provided":"₹ "+Number(v).toLocaleString("en-IN");
 const blankDecision={decision:"hold",approved_designation:"",approved_salary:"",probation_required:false,probation_months:"",department:"",project_name:"",reporting_authority:"",joining_date:"",conditions:"",decision_notes:""};
 export default function EvaluationReview(){
  const [session,S]=useState(null),[profile,P]=useState(null),[rows,R]=useState([]),[chosen,C]=useState(null),[approvals,A]=useState([]),[decision,D]=useState(blankDecision),[busy,B]=useState(false),[err,E]=useState(""),[notice,N]=useState("");
