@@ -35,6 +35,8 @@ export default function RecruitmentPage() {
   const [applications, setApplications] = useState([]);
   const [openingForm, setOpeningForm] = useState(emptyOpening);
   const [candidateForm, setCandidateForm] = useState(emptyCandidate);
+  const [editingCandidate, setEditingCandidate] = useState(null);
+  const [contactForm, setContactForm] = useState({ mobile_number: "", whatsapp_number: "" });
   const [selectedOpening, setSelectedOpening] = useState("");
   const [activeTab, setActiveTab] = useState("openings");
   const [search, setSearch] = useState("");
@@ -181,6 +183,27 @@ export default function RecruitmentPage() {
     } finally { setBusy(false); }
   }
 
+  async function saveCandidateContacts(e) {
+    e.preventDefault();
+    if (!canManage || !editingCandidate) return;
+    const mobile = contactForm.mobile_number.trim();
+    const whatsapp = contactForm.whatsapp_number.trim();
+    const validPhone = value => !value || (value.replace(/\\D/g, "").length >= 10 && value.replace(/\\D/g, "").length <= 15);
+    if (!mobile) { setError("Mobile number is required."); return; }
+    if (!validPhone(mobile) || !validPhone(whatsapp)) { setError("Enter valid phone numbers with 10 to 15 digits."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: updateError } = await supabase.from("recruitment_candidates")
+        .update({ mobile_number: mobile, whatsapp_number: whatsapp || null })
+        .eq("id", editingCandidate.id);
+      if (updateError) throw updateError;
+      setEditingCandidate(null);
+      setNotice(`Contact numbers updated for ${editingCandidate.full_name}.`);
+      await loadData();
+    } catch (e) { setError(e.message || "Could not update candidate contact numbers."); }
+    finally { setBusy(false); }
+  }
+
   const visibleOpenings = useMemo(() => openings.filter(o => !search || [o.opening_number,o.title,o.department,o.project_name].join(" ").toLowerCase().includes(search.toLowerCase())), [openings, search]);
   const appCounts = useMemo(() => applications.reduce((acc, a) => { acc[a.opening_id] = (acc[a.opening_id] || 0) + 1; return acc; }, {}), [applications]);
 
@@ -229,8 +252,9 @@ export default function RecruitmentPage() {
         <label>Source<input value={candidateForm.source} onChange={e=>setCandidateForm({...candidateForm,source:e.target.value})} placeholder="Referral, job portal, etc."/></label>
         <button className="recruitment-primary" disabled={busy||!selectedOpening}>Save candidate</button>
       </form>}
-      <section className="recruitment-card"><div className="recruitment-list-head"><div><p className="recruitment-eyebrow">CANDIDATE PIPELINE</p><h2>Recent candidates</h2></div><button className="recruitment-secondary" onClick={loadData} disabled={busy}>Refresh</button></div><div className="recruitment-table-wrap"><table className="recruitment-table"><thead><tr><th>Candidate</th><th>Mobile</th><th>Qualification</th><th>Experience</th><th>Application stage</th></tr></thead><tbody>{candidates.map(c=>{const app=applications.find(a=>a.candidate_id===c.id);return <tr key={c.id}><td><strong>{c.full_name}</strong><small>{c.candidate_number}</small></td><td>{c.mobile_number}</td><td>{c.qualification||"—"}</td><td>{c.total_experience??"—"}</td><td>{app?.stage||"—"}</td></tr>;})}{!candidates.length&&<tr><td colSpan="5">No candidates registered yet.</td></tr>}</tbody></table></div></section>
+      <section className="recruitment-card"><div className="recruitment-list-head"><div><p className="recruitment-eyebrow">CANDIDATE PIPELINE</p><h2>Recent candidates</h2></div><button className="recruitment-secondary" onClick={loadData} disabled={busy}>Refresh</button></div><div className="recruitment-table-wrap"><table className="recruitment-table"><thead><tr><th>Candidate</th><th>Mobile</th><th>Qualification</th><th>Experience</th><th>Application stage</th>{canManage&&<th>Action</th>}</tr></thead><tbody>{candidates.map(c=>{const app=applications.find(a=>a.candidate_id===c.id);return <tr key={c.id}><td><strong>{c.full_name}</strong><small>{c.candidate_number}</small></td><td>{c.mobile_number}</td><td>{c.qualification||"—"}</td><td>{c.total_experience??"—"}</td><td>{app?.stage||"—"}</td>{canManage&&<td><button type="button" className="recruitment-secondary" onClick={()=>{setEditingCandidate(c);setContactForm({mobile_number:c.mobile_number||"",whatsapp_number:c.whatsapp_number||""});setError("");setNotice("");}}>Edit contacts</button></td>}</tr>;})}{!candidates.length&&<tr><td colSpan={canManage?6:5}>No candidates registered yet.</td></tr>}</tbody></table></div></section>
     </section>}
+    {editingCandidate&&<div className="candidate-contact-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setEditingCandidate(null);}}><section className="candidate-contact-modal" role="dialog" aria-modal="true" aria-labelledby="candidate-contact-title"><div className="recruitment-list-head"><div><p className="recruitment-eyebrow">CANDIDATE CONTACT DETAILS</p><h2 id="candidate-contact-title">Edit contact numbers</h2><p>{editingCandidate.full_name} · {editingCandidate.candidate_number}</p></div><button type="button" className="recruitment-secondary" onClick={()=>setEditingCandidate(null)} disabled={busy}>Close</button></div><form className="recruitment-form" onSubmit={saveCandidateContacts}><label>Mobile number<input type="tel" inputMode="tel" autoComplete="tel" required value={contactForm.mobile_number} onChange={e=>setContactForm({...contactForm,mobile_number:e.target.value})} placeholder="Candidate mobile number"/></label><label>WhatsApp number<input type="tel" inputMode="tel" value={contactForm.whatsapp_number} onChange={e=>setContactForm({...contactForm,whatsapp_number:e.target.value})} placeholder="Leave blank if same as mobile / unavailable"/></label><p className="candidate-contact-hint">Use the country code where required. These details will be used for future recruitment communications.</p><div className="candidate-contact-actions"><button type="button" className="recruitment-secondary" onClick={()=>setEditingCandidate(null)} disabled={busy}>Cancel</button><button type="submit" className="recruitment-primary" disabled={busy}>{busy?"Saving…":"Save contact details"}</button></div></form></section></div>}
     <nav className="recruitment-footer recruitment-workflow-nav"><a className="recruitment-nav-button" href="/recruitment/interviews">Interview &amp; selection <span>→</span></a><a className="recruitment-nav-button" href="/recruitment/offers">Offer letters <span>→</span></a><a className="recruitment-nav-button" href="/recruitment/onboarding">Appointment &amp; onboarding <span>→</span></a></nav>
     <footer className="recruitment-footer">Crescent Contractors · Recruitment Management</footer>
   </main>;
