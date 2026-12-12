@@ -10,7 +10,8 @@ function printRecruitmentDocument(title,subtitle,content){
  w.document.write(`<!doctype html><html><head><title>${escPrint(title)}</title><meta charset="utf-8"><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172b4d;margin:34px;line-height:1.55}header{border-bottom:3px solid #c8962e;padding-bottom:16px;margin-bottom:24px}.brand{font-size:13px;letter-spacing:2px;color:#b1842c;font-weight:700}h1{font-size:25px;margin:8px 0 2px}h2{font-size:16px;margin:24px 0 8px;color:#12304e}.sub{color:#667085;font-size:13px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}.field{border-bottom:1px solid #e5e7eb;padding:8px 0;break-inside:avoid}.label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#667085}.value{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:#667085;font-size:11px;margin-top:32px}@media print{body{margin:18mm}}</style></head><body><header><div class="brand">CRESCENT CONTRACTORS</div><h1>${escPrint(title)}</h1><div class="sub">${escPrint(subtitle)}</div></header>${content}<div class="muted">Confidential HR record · Printed on ${new Date().toLocaleString("en-IN")}</div><script>window.onload=()=>{window.print()};</script></body></html>`);
  w.document.close();
 }
-\nconst makeRef=p=>p+"-"+new Date().getFullYear()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
+
+const makeRef=p=>p+"-"+new Date().getFullYear()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,"0")).join("");
 export default function OnboardingPage(){
  const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[offers,setOffers]=useState([]),[appointments,setAppointments]=useState([]),[joining,setJoining]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
