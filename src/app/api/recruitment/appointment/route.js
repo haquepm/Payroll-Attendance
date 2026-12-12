@@ -4,8 +4,33 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 const admin = () => {
-  const url=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if(!url||!key) throw new Error("Appointment service is not configured.");
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey=process.env.SUPABASE_SECRET_KEY;
+  const legacyKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!url||(!secretKey&&!legacyKey)) throw new Error("Appointment service is not configured.");
+
+  // Modern sb_secret_ keys are API keys, not JWTs. Send them as apikey only.
+  if(secretKey){
+    const secureFetch = (input, init = {}) => {
+      const headers = new Headers(input instanceof Request ? input.headers : undefined);
+      new Headers(init.headers).forEach((value,name)=>headers.set(name,value));
+      headers.delete("Authorization");
+      headers.set("apikey",secretKey);
+      return fetch(input,{...init,headers});
+    };
+    return createClient(url,secretKey,{
+      auth:{persistSession:false,autoRefreshToken:false},
+      global:{fetch:secureFetch}
+    });
+  }
+
+  // Backward compatibility for projects still using the legacy service-role JWT.
+  return createClient(url,legacyKey,{auth:{persistSession:false,autoRefreshToken:false}});
+};
+const userAuth = () => {
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if(!url||!key) throw new Error("Appointment authentication is not configured.");
   return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 };
 const sha=value=>createHash("sha256").update(value).digest("hex");
@@ -16,7 +41,8 @@ export async function POST(request) {
     const token=authorization.startsWith("Bearer ")?authorization.slice(7):"";
     if(!token) return NextResponse.json({error:"Sign in is required."},{status:401});
     const db=admin();
-    const {data:{user},error:authError}=await db.auth.getUser(token);
+    const authDb=userAuth();
+    const {data:{user},error:authError}=await authDb.auth.getUser(token);
     if(authError||!user) return NextResponse.json({error:"Your session is invalid. Sign in again."},{status:401});
     const {data:profile,error:profileError}=await db.from("user_profiles").select("role,is_active").eq("user_id",user.id).maybeSingle();
     if(profileError) throw profileError;
