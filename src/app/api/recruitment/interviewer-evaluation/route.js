@@ -44,6 +44,16 @@ export async function POST(req) {
 
     // This is only a request flag. Technical marks are entered by the separate technical interviewer.
     evaluation.technical_interview_required = body.technical_interview_required === true;
+    evaluation.approved_post = String(body.approved_post || "").trim().slice(0, 200);
+    evaluation.site_project = String(body.site_project || "").trim().slice(0, 200);
+    const salary = body.monthly_gross_salary === "" || body.monthly_gross_salary == null ? null : Number(body.monthly_gross_salary);
+    if (salary !== null && (!Number.isFinite(salary) || salary < 0)) return fail("Enter a valid monthly gross salary.");
+    evaluation.monthly_gross_salary = salary;
+    evaluation.pf_applicability = ["applicable", "na"].includes(body.pf_applicability) ? body.pf_applicability : "";
+    evaluation.esi_applicability = ["applicable", "na"].includes(body.esi_applicability) ? body.esi_applicability : "";
+    evaluation.date_of_joining = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.date_of_joining || "")) ? body.date_of_joining : null;
+    evaluation.special_conditions = String(body.special_conditions || "").trim().slice(0, 4000);
+
     evaluation.total_score = fields.reduce((sum, field) => sum + evaluation[field], 0);
 
     const { data, error } = await db().rpc("submit_external_interviewer_evaluation", { p_token_hash: hash(token), p_evaluation: evaluation });
