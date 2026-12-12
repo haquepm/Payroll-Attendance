@@ -27,7 +27,7 @@ export default function EvaluationReview(){
  useEffect(()=>{
   if(!chosen||!isManagement)return;
   const a=chosen.evaluation||{};
-  if(existingApproval){D({...blankDecision,...existingApproval,approved_salary:existingApproval.approved_salary==null?"":String(existingApproval.approved_salary),probation_months:existingApproval.probation_months==null?"":String(existingApproval.probation_months),joining_date:existingApproval.joining_date||""});return;}
+  if(existingApproval){D({...blankDecision,decision:existingApproval.decision||"hold",approved_designation:existingApproval.approved_designation||"",approved_salary:existingApproval.approved_salary==null?"":String(existingApproval.approved_salary),probation_required:!!existingApproval.probation_required,probation_months:existingApproval.probation_months==null?"":String(existingApproval.probation_months),department:existingApproval.department||"",project_name:existingApproval.project_name||"",reporting_authority:existingApproval.reporting_authority||"",joining_date:existingApproval.joining_date||"",conditions:existingApproval.conditions||"",decision_notes:existingApproval.decision_notes||""});return;}
   D({...blankDecision,approved_designation:a.approved_post||"",approved_salary:a.monthly_gross_salary==null?"":String(a.monthly_gross_salary),project_name:a.site_project||"",joining_date:a.date_of_joining||"",conditions:[a.special_conditions,a.pf_applicability?"PF: "+a.pf_applicability:"",a.esi_applicability?"ESI: "+a.esi_applicability:""].filter(Boolean).join("\n")});
  },[chosen?.id,isManagement,existingApproval?.id]);
  async function recordDecision(e){
