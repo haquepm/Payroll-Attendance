@@ -52,3 +52,11 @@
 .recruitment-nav-button span{color:#f4c542;font-size:17px}
 .ri-nav-button,.of-nav-button{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.recruitment-shell,.ri-shell,.of-shell,.recruitment-toast,.recruitment-toast-check{animation:none!important}.recruitment-card,.recruitment-metrics article,.ri-card,.of-card,.recruitment-primary,.recruitment-secondary,.ri-form button,.ri-light,.of-shell button{transition:none!important}}
+
+
+.candidate-contact-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#020914bb;backdrop-filter:blur(5px)}
+.candidate-contact-modal{width:min(100%,560px);max-height:90vh;overflow:auto;padding:24px;border:1px solid #385875;border-radius:18px;background:linear-gradient(145deg,#153650,#0d2439);color:#f5f8fc;box-shadow:0 24px 80px #0009}
+.candidate-contact-modal h2{margin:0 0 6px}.candidate-contact-modal .recruitment-list-head p:not(.recruitment-eyebrow){margin:5px 0;color:#a9bacb;font-size:12px}
+.candidate-contact-hint{margin:0;color:#9db0c3;font-size:12px;line-height:1.5}
+.candidate-contact-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){.candidate-contact-modal{padding:17px}.candidate-contact-actions{display:grid;grid-template-columns:1fr 1fr}.candidate-contact-actions button{width:100%}}
