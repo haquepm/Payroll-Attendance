@@ -51,7 +51,7 @@ export async function POST(req) {
     evaluation.monthly_gross_salary = salary;
     evaluation.pf_applicability = ["applicable", "na"].includes(body.pf_applicability) ? body.pf_applicability : "";
     evaluation.esi_applicability = ["applicable", "na"].includes(body.esi_applicability) ? body.esi_applicability : "";
-    evaluation.date_of_joining = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.date_of_joining || "")) ? body.date_of_joining : null;
+    evaluation.date_of_joining = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date_of_joining || "")) ? body.date_of_joining : null;
     evaluation.special_conditions = String(body.special_conditions || "").trim().slice(0, 4000);
 
     evaluation.total_score = fields.reduce((sum, field) => sum + evaluation[field], 0);
