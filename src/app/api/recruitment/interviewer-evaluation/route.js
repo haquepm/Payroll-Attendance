@@ -38,7 +38,6 @@ export async function POST(req) {
       evaluation[field] = rating;
     }
     for (const field of ["strengths", "concerns", "remarks"]) evaluation[field] = String(body[field] || "").trim().slice(0, 4000);
-    if (evaluation.remarks.length < 5) return fail("Please provide your overall interview comments.");
     evaluation.recommendation = String(body.recommendation || "").trim();
     if (!["recommended", "hold", "not_recommended", "re_interview"].includes(evaluation.recommendation)) return fail("Choose a valid recommendation.");
 
