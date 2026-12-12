@@ -131,7 +131,8 @@ export default function RecruitmentInterviewsPage() {
   }
   async function sendExternalEvaluationForms(interviewId) {
     if (!isHR) return;
-    const selectedIds = selectedExternalIds(interviewId);\n    if (!selectedIds.length) {
+    const selectedIds = selectedExternalIds(interviewId);
+    if (!selectedIds.length) {
       setError("Select at least one interviewer after marking the candidate as reported.");
       return;
     }
