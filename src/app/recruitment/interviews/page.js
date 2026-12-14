@@ -28,7 +28,7 @@ export default function RecruitmentInterviewsPage() {
     setBusy(true); setError("");
     try {
       const [a,v,p] = await Promise.all([
-        db.from("recruitment_applications").select("id,application_number,stage,candidate:recruitment_candidates(id,full_name,candidate_number,mobile_number),opening:recruitment_openings(title,department,project_name)").order("applied_at",{ascending:false}),
+        db.from("recruitment_applications").select("id,application_number,stage,candidate:recruitment_candidates(id,full_name,candidate_number,mobile_number,whatsapp_number),opening:recruitment_openings(title,department,project_name)").order("applied_at",{ascending:false}),
         db.from("recruitment_interviews").select("*,application:recruitment_applications(application_number,candidate:recruitment_candidates(full_name,candidate_number),opening:recruitment_openings(title))").order("scheduled_at",{ascending:false}),
         db.from("user_profiles").select("user_id,full_name,role").eq("is_active",true)
       ]);
@@ -113,10 +113,11 @@ export default function RecruitmentInterviewsPage() {
       const invitationToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join("");
       const tokenHash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(invitationToken)).then(buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join(""));
       const expiresAt = new Date(Date.now()+48*60*60*1000).toISOString();
+      const app=apps.find(x=>x.id===selectedApp);
+      const candidatePhone=String(app?.candidate?.whatsapp_number||"").trim();
+      if(!candidatePhone)throw new Error("Candidate WhatsApp number is missing. Update the WhatsApp number in Candidate Register before scheduling the invitation.");
       const {data:v,error:ve}=await db.from("recruitment_interviews").insert({...form,application_id:selectedApp,scheduled_at:new Date(form.scheduled_at).toISOString(),invitation_token_hash:tokenHash,invitation_expires_at:expiresAt,created_by:session.user.id}).select("id").single();
       if(ve)throw ve;
-      const app=apps.find(x=>x.id===selectedApp);
-      const candidatePhone=app?.candidate?.whatsapp_number||app?.candidate?.mobile_number;
       const publicBaseUrl=(process.env.NEXT_PUBLIC_APP_URL||"https://payroll.crescentcontractors.com").replace(/\/+$/,"");
       const responseUrl=publicBaseUrl+"/recruitment/interview-response?token="+encodeURIComponent(invitationToken);
       if(candidatePhone){
@@ -127,8 +128,6 @@ export default function RecruitmentInterviewsPage() {
         if(sendError)throw new Error("Interview scheduled, but WhatsApp sending failed: "+sendError.message);
         if(sendResult?.error)throw new Error("Interview scheduled, but WhatsApp sending failed: "+sendResult.error);
         setNotice("Interview scheduled and WhatsApp invitation accepted by OpenWA.");
-      } else {
-        setNotice("Interview scheduled, but candidate has no WhatsApp/mobile number; add contact details before sending invitation.");
       }
       setForm(blank);await load();
     } catch(ex){setError(ex.message||"Could not schedule interview.");}
