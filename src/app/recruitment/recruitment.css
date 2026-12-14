@@ -60,3 +60,19 @@
 .candidate-contact-hint{margin:0;color:#9db0c3;font-size:12px;line-height:1.5}
 .candidate-contact-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:600px){.candidate-contact-modal{padding:17px}.candidate-contact-actions{display:grid;grid-template-columns:1fr 1fr}.candidate-contact-actions button{width:100%}}
+
+
+/* Global typography refinement: Manrope, slightly larger supporting text.
+   Heading sizes intentionally remain unchanged. */
+.recruitment-shell,.ri-shell,.of-shell{font-family:'Manrope',sans-serif;font-size:15px}
+.recruitment-header p,.recruitment-header-actions,.recruitment-metrics span,
+.recruitment-tabs button,.recruitment-form label,.recruitment-form input,
+.recruitment-form select,.recruitment-form textarea,.recruitment-search,
+.recruitment-primary,.recruitment-secondary,.recruitment-table,
+.recruitment-table td small,.recruitment-status,.recruitment-alert,
+.recruitment-toast,.recruitment-footer,.candidate-contact-hint,
+.candidate-contact-modal .recruitment-list-head p:not(.recruitment-eyebrow){font-size:14px}
+.recruitment-eyebrow{font-size:11px!important}
+.recruitment-table th{font-size:11px}
+.recruitment-table td small{font-size:12px}
+.recruitment-status{font-size:12px}
