@@ -139,10 +139,10 @@ export default function RecruitmentInterviewsPage() {
   async function resendInvitation(interviewId) {
     setBusy(true);setError("");setNotice("");
     try {
-      const {data,error:invokeError}=await db.functions.invoke("send-recruitment-invitation",{body:{idempotencyKey:"interview-invite:"+interviewId}});
+      const {data,error:invokeError}=await db.functions.invoke("send-recruitment-invitation",{body:{idempotencyKey:"interview-invite:"+interviewId,forceResend:true}});
       if(invokeError)throw new Error(invokeError.message||"WhatsApp sender request failed.");
       if(data?.error)throw new Error(data.error);
-      setNotice(data?.alreadySent?"WhatsApp invitation was already accepted by OpenWA.":"WhatsApp invitation accepted by OpenWA.");
+      setNotice(data?.alreadySent?"WhatsApp invitation was already accepted by OpenWA.":"A fresh WhatsApp invitation was submitted to OpenWA.");
       await load();
     } catch(ex) { setError(ex.message||"Could not send WhatsApp invitation."); }
     finally { setBusy(false); }
